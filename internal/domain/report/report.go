@@ -1,0 +1,134 @@
+package report
+
+import (
+	"fmt"
+	"time"
+
+	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/hw3-logs/internal/domain/entities"
+	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/hw3-logs/internal/domain/statistics"
+)
+
+// Report contains aggregated statistics for logs over a time period.
+type Report struct {
+	Files               []string
+	From, To            time.Time
+	TotalRequestsCount  int
+	ResponseSizeInBytes ResponseSizeInBytes
+	Resources           []ResourceStats
+	ResponseCodes       []ResponseCodeStats
+	RequestsPerWeekday  []RequestsPerWeekdayStats
+	UniqueProtocols     []string
+}
+
+// ResponseSizeInBytes holds metrics for response sizes.
+type ResponseSizeInBytes struct {
+	Average int
+	Max     int
+	P95     int
+}
+
+// ResourceStats stores request counts for a specific resource.
+type ResourceStats struct {
+	Resource string
+	Count    int
+}
+
+// ResponseCodeStats stores request counts for a specific HTTP status code.
+type ResponseCodeStats struct {
+	Code  int
+	Count int
+}
+
+// RequestsPerWeekdayStats holds statistics for requests per weekday.
+type RequestsPerWeekdayStats struct {
+	Weekday            entities.Weekday
+	RequestsCount      int
+	RequestsPercentage float64
+}
+
+// Statistics is the interface through which Report fetches its data.
+type Statistics interface {
+	TotalRequestsCount() int
+	ResponseSizeAvg() float64
+	ResponseSizeMax() int
+	ResponseSizeQuantile(q float64) (float64, error)
+	TopNRequestedResources(n int) ([]statistics.ResourceStat, error)
+	ResponseCodes() []statistics.CodesStat
+	RequestsPerWeekday() statistics.WeekdayStat
+	Protocols() []string
+}
+
+// NewReport creates a new report based on Statistics data.
+// Returns an error if fetching the response size quantile or top N resources fails.
+func NewReport(stat Statistics, files []string, from, to time.Time, quantile float64, topNReqestedResources int) (*Report, error) {
+	q, err := stat.ResponseSizeQuantile(quantile)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get response size quantile %.2f: %w", quantile, err)
+	}
+
+	resources, err := stat.TopNRequestedResources(topNReqestedResources)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get top %d requested resources: %w", topNReqestedResources, err)
+	}
+
+	return &Report{
+		Files:              append([]string{}, files...),
+		From:               from,
+		To:                 to,
+		TotalRequestsCount: stat.TotalRequestsCount(),
+		ResponseSizeInBytes: ResponseSizeInBytes{
+			Average: int(stat.ResponseSizeAvg()),
+			Max:     stat.ResponseSizeMax(),
+			P95:     int(q),
+		},
+		Resources:          mapResourcesToReport(resources),
+		ResponseCodes:      mapCodesToReport(stat.ResponseCodes()),
+		RequestsPerWeekday: mapRequestsPerWeekdayToReport(stat.RequestsPerWeekday(), stat.TotalRequestsCount()),
+
+		UniqueProtocols: append([]string{}, stat.Protocols()...),
+	}, nil
+}
+
+func mapResourcesToReport(domainResources []statistics.ResourceStat) []ResourceStats {
+	reportResources := make([]ResourceStats, len(domainResources))
+
+	for idx, domainResource := range domainResources {
+		reportResources[idx] = ResourceStats{
+			Resource: domainResource.Resource,
+			Count:    domainResource.Count,
+		}
+	}
+
+	return reportResources
+}
+
+func mapCodesToReport(domainCodes []statistics.CodesStat) []ResponseCodeStats {
+	out := make([]ResponseCodeStats, len(domainCodes))
+
+	for i, c := range domainCodes {
+		out[i] = ResponseCodeStats{
+			Code:  c.Code,
+			Count: c.Count,
+		}
+	}
+
+	return out
+}
+
+func mapRequestsPerWeekdayToReport(src statistics.WeekdayStat, totalRequestsCount int) []RequestsPerWeekdayStats {
+	const weekdays = 7
+	out := make([]RequestsPerWeekdayStats, 0, weekdays)
+
+	for weekday := entities.Monday; weekday <= entities.Sunday; weekday++ {
+		count := src[weekday]
+		percentage := (float64(count) / float64(totalRequestsCount)) * 100
+
+		out = append(out, RequestsPerWeekdayStats{
+			Weekday:            weekday,
+			RequestsCount:      count,
+			RequestsPercentage: percentage,
+		})
+	}
+
+	return out
+}
