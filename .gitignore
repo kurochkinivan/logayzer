@@ -33,3 +33,6 @@ bin
 # input and output files
 input/
 output/
+
+# tasks
+Tasklist.md
