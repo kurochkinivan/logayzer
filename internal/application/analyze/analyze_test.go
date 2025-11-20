@@ -19,6 +19,7 @@ const (
 type AnalyzeTestSuite struct {
 	suite.Suite
 	analyzer *analyze.AnalyzeLogsUseCase
+	from, to time.Time
 }
 
 func TestAnalyzeTestSuite(t *testing.T) {
@@ -37,12 +38,11 @@ func (suite *AnalyzeTestSuite) SetupTest() {
 	suite.Require().NotNil(analyzer)
 
 	suite.analyzer = analyzer
+	suite.from = time.Date(2000, 1, 1, 0, 0, 0, 0, time.UTC) // 1st of January, 2000
+	suite.to = time.Now()                                    // now
 }
 
 func (suite *AnalyzeTestSuite) TestAnalyze_HappyPath() {
-	from := time.Date(2000, 1, 1, 0, 0, 0, 0, time.UTC) // 1st of January, 2000
-	to := time.Now()                                    // now
-
 	tmpContent := []string{
 		`93.180.71.3 - - [17/May/2015:08:05:32 +0000] "GET /downloads/product_1 HTTP/1.1" 304 120 "-" "Debian APT-HTTP/1.3 (0.8.16~exp12ubuntu10.21)"`,
 		`93.180.71.3 - - [17/May/2015:08:05:23 +0000] "GET /downloads/product_1 HTTP/1.1" 304 780 "-" "Debian APT-HTTP/1.3 (0.8.16~exp12ubuntu10.21)"`,
@@ -61,7 +61,7 @@ func (suite *AnalyzeTestSuite) TestAnalyze_HappyPath() {
 		log_file.NewLocal(tmp.Name()),
 	}
 
-	stat, err := suite.analyzer.Analyze(suite.T().Context(), from, to, logfiles...)
+	stat, err := suite.analyzer.Analyze(suite.T().Context(), suite.from, suite.to, logfiles...)
 	suite.Require().NoError(err)
 	suite.Require().NotNil(stat)
 
@@ -85,18 +85,12 @@ func (suite *AnalyzeTestSuite) TestAnalyze_HappyPath() {
 }
 
 func (suite *AnalyzeTestSuite) TestAnalyze_NoFiles() {
-	from := time.Now().Add(-time.Hour)
-	to := time.Now().Add(time.Hour)
-
-	stat, err := suite.analyzer.Analyze(suite.T().Context(), from, to)
+	stat, err := suite.analyzer.Analyze(suite.T().Context(), suite.from, suite.to)
 	suite.NoError(err)
 	suite.Nil(stat)
 }
 
 func (suite *AnalyzeTestSuite) TestAnalyze_EmptyFile() {
-	from := time.Date(2000, 1, 1, 0, 0, 0, 0, time.UTC)
-	to := time.Now()
-
 	tmp, err := os.CreateTemp(suite.T().TempDir(), "*.txt")
 	suite.Require().NoError(err)
 	suite.Require().NoError(tmp.Close())
@@ -105,15 +99,15 @@ func (suite *AnalyzeTestSuite) TestAnalyze_EmptyFile() {
 		log_file.NewLocal(tmp.Name()),
 	}
 
-	stat, err := suite.analyzer.Analyze(suite.T().Context(), from, to, logfiles...)
+	stat, err := suite.analyzer.Analyze(suite.T().Context(), suite.from, suite.to, logfiles...)
 	suite.Require().NoError(err)
 	suite.Require().NotNil(stat)
 	suite.Equal(0, stat.TotalRequestsCount())
 }
 
 func (suite *AnalyzeTestSuite) TestAnalyze_OutOfTimeRange() {
-	from := time.Now().Add(time.Hour)
-	to := time.Now().Add(2 * time.Hour)
+	suite.from = time.Now().Add(time.Hour)
+	suite.to = time.Now().Add(2 * time.Hour)
 
 	tmpContent := []string{
 		`93.180.71.3 - - [17/May/2015:08:05:32 +0000] "GET /downloads/product_1 HTTP/1.1" 304 120 "-" "Debian APT-HTTP/1.3 (0.8.16~exp12ubuntu10.21)"`,
@@ -131,16 +125,13 @@ func (suite *AnalyzeTestSuite) TestAnalyze_OutOfTimeRange() {
 		log_file.NewLocal(tmp.Name()),
 	}
 
-	stat, err := suite.analyzer.Analyze(suite.T().Context(), from, to, logfiles...)
+	stat, err := suite.analyzer.Analyze(suite.T().Context(), suite.from, suite.to, logfiles...)
 	suite.Require().NoError(err)
 	suite.Require().NotNil(stat)
 	suite.Equal(0, stat.TotalRequestsCount())
 }
 
 func (suite *AnalyzeTestSuite) TestAnalyze_InvalidLines() {
-	from := time.Date(2000, 1, 1, 0, 0, 0, 0, time.UTC)
-	to := time.Now()
-
 	tmpContent := []string{
 		`invalid line`,
 		`93.180.71.3 - - [17/May/2015:08:05:32 +0000] "GET /downloads/product_1 HTTP/1.1" 304 120 "-" "Debian APT-HTTP/1.3 (0.8.16~exp12ubuntu10.21)"`,
@@ -159,7 +150,7 @@ func (suite *AnalyzeTestSuite) TestAnalyze_InvalidLines() {
 		log_file.NewLocal(tmp.Name()),
 	}
 
-	stat, err := suite.analyzer.Analyze(suite.T().Context(), from, to, logfiles...)
+	stat, err := suite.analyzer.Analyze(suite.T().Context(), suite.from, suite.to, logfiles...)
 	suite.Require().NoError(err)
 	suite.Require().NotNil(stat)
 	// Only one valid line, others skipped
@@ -167,9 +158,6 @@ func (suite *AnalyzeTestSuite) TestAnalyze_InvalidLines() {
 }
 
 func (suite *AnalyzeTestSuite) TestAnalyze_MultipleFiles() {
-	from := time.Date(2000, 1, 1, 0, 0, 0, 0, time.UTC)
-	to := time.Now()
-
 	tmpContent1 := []string{
 		`93.180.71.3 - - [17/May/2015:08:05:32 +0000] "GET /downloads/product_1 HTTP/1.1" 304 120 "-" "Debian APT-HTTP/1.3 (0.8.16~exp12ubuntu10.21)"`,
 	}
@@ -199,20 +187,17 @@ func (suite *AnalyzeTestSuite) TestAnalyze_MultipleFiles() {
 		log_file.NewLocal(tmp2.Name()),
 	}
 
-	stat, err := suite.analyzer.Analyze(suite.T().Context(), from, to, logfiles...)
+	stat, err := suite.analyzer.Analyze(suite.T().Context(), suite.from, suite.to, logfiles...)
 	suite.Require().NoError(err)
 	suite.Require().NotNil(stat)
 	suite.Equal(2, stat.TotalRequestsCount())
 }
 
 func (suite *AnalyzeTestSuite) TestAnalyze_FileNotFound() {
-	from := time.Now().Add(-time.Hour)
-	to := time.Now().Add(time.Hour)
-
 	logfiles := []*log_file.LogFile{
 		log_file.NewLocal("/nonexistent/path.txt"),
 	}
 
-	_, err := suite.analyzer.Analyze(suite.T().Context(), from, to, logfiles...)
+	_, err := suite.analyzer.Analyze(suite.T().Context(), suite.from, suite.to, logfiles...)
 	suite.ErrorContains(err, "failed to open file")
 }
