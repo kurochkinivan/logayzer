@@ -17,8 +17,8 @@ import (
 )
 
 const (
-	workers = 5
-	relativeAccuracy = 0.01
+	workers          = 5
+	relativeAccuracy = 1e-2
 )
 
 type AnalyzeLogsUseCase struct {
@@ -76,7 +76,7 @@ func (a *AnalyzeLogsUseCase) Analyze(
 				return fmt.Errorf("failed to process file: %w", err)
 			}
 
-			log.Info("Finished processing file",
+			log.Info("Finished file processing",
 				slog.Duration("duration", time.Since(startFileAnalyze)),
 			)
 
@@ -118,14 +118,12 @@ func (a *AnalyzeLogsUseCase) processFile(
 
 	file, err := logFile.Open()
 	if err != nil {
-		log.Error("Failed to open file", sl.Err(err))
 		return nil, fmt.Errorf("failed to open file: %w", err)
 	}
 	defer file.Close()
 
 	stat, err := a.analyzeFile(log, file, from, to)
 	if err != nil {
-		log.Error("Failed to analyze file", sl.Err(err))
 		return nil, fmt.Errorf("failed to analyze file %q: %w", file, err)
 	}
 
@@ -138,7 +136,6 @@ func (a *AnalyzeLogsUseCase) analyzeFile(log *slog.Logger, file io.Reader, from,
 
 	statistics, err := statistics.New(relativeAccuracy)
 	if err != nil {
-		log.Error("Failed to create statistics instance", sl.Err(err))
 		return nil, fmt.Errorf("failed to create statistics: %w", err)
 	}
 
@@ -194,10 +191,6 @@ func (a *AnalyzeLogsUseCase) summarizeStatistics(allStats <-chan *statistics.Sta
 
 		err := finalStat.Merge(stat)
 		if err != nil {
-			a.log.Error("Failed to merge statistics",
-				slog.Int("merged_count", merged),
-				sl.Err(err),
-			)
 			return nil, fmt.Errorf("failed to merge two statistics: %w", err)
 		}
 
