@@ -13,8 +13,11 @@ template: testify
 template-schema: '{{.Template}}.schema.json'
 packages:
   gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/hw3-logs/internal/domain/report:
-    config:
-      all: true
     interfaces:
       Statistics:
+  gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/hw3-logs/internal/application/report_generator:
+    interfaces:
+      LogParser:
+      Analyzer:
+  
     
