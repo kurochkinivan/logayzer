@@ -38,13 +38,13 @@ func (u *ResolveLogFilesUseCase) ParseLogFiles(paths ...string) ([]*log_file.Log
 				return nil, fmt.Errorf("failed to process remote file: %w", err)
 			}
 
-			if !logFilesSet.Has(logFile.Path()) {
-				logFiles = append(logFiles, logFile)
-				logFilesSet.Add(logFile.Path())
-				log.Info("Successfully added remote file")
-			} else {
+			if logFilesSet.Has(logFile.Path()) {
 				log.Debug("Has met file more than one time, skipping", slog.String("file_path", logFile.Path()))
+				continue
 			}
+			logFiles = append(logFiles, logFile)
+			logFilesSet.Add(logFile.Path())
+			log.Info("Successfully added remote file")
 
 			continue
 		}
@@ -57,13 +57,14 @@ func (u *ResolveLogFilesUseCase) ParseLogFiles(paths ...string) ([]*log_file.Log
 		}
 
 		for _, localFile := range localFiles {
-			if !logFilesSet.Has(localFile.Path()) {
-				logFiles = append(logFiles, localFile)
-				logFilesSet.Add(localFile.Path())
-				log.Info("Successfully added local file", slog.String("file_path", localFile.Path()))
-			} else {
+			if logFilesSet.Has(localFile.Path()) {
 				log.Debug("Has met file more than one time, skipping", slog.String("file_path", localFile.Path()))
+				continue
 			}
+
+			logFiles = append(logFiles, localFile)
+			logFilesSet.Add(localFile.Path())
+			log.Info("Successfully added local file", slog.String("file_path", localFile.Path()))
 		}
 	}
 
@@ -77,12 +78,10 @@ func (u *ResolveLogFilesUseCase) processLocal(log *slog.Logger, path string) ([]
 
 	matches, err := filepath.Glob(path)
 	if err != nil {
-		log.Warn("Invalid glob pattern", sl.Err(err))
 		return nil, fmt.Errorf("ivalid glob pattern %q: %w", path, err)
 	}
 
 	if len(matches) == 0 {
-		log.Warn("No files matched the glob pattern")
 		return nil, fmt.Errorf("no files found for the given glob pattern %q", path)
 	}
 
@@ -95,17 +94,15 @@ func (u *ResolveLogFilesUseCase) processLocal(log *slog.Logger, path string) ([]
 }
 
 func (u *ResolveLogFilesUseCase) processRemote(log *slog.Logger, path string) (*log_file.LogFile, error) {
-	log.Debug("Checking remote file")
+	log.Debug("Processing remote file")
 
 	resp, err := http.Head(path)
 	if err != nil {
-		log.Error("Failed to ping remote file", sl.Err(err))
 		return nil, fmt.Errorf("failed to ping remote file %q: %w", path, err)
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode == http.StatusNotFound {
-		log.Warn("Remote file not found")
 		return nil, fmt.Errorf("remote file not found at %q", path)
 	}
 
