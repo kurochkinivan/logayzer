@@ -40,7 +40,6 @@ func (u *GenerateReportUseCase) GenerateReport(
 	p95 float64,
 	topN int,
 ) (*report.Report, error) {
-
 	// 1. Parse files and convert them to []*domain.LogFile
 	logFiles, err := u.logParser.ParseLogFiles(paths...)
 	if err != nil {
