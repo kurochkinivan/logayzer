@@ -12,16 +12,19 @@ import (
 	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/hw3-logs/internal/lib/sl"
 )
 
+// ResolveLogFilesUseCase handles resolution of local and remote log files.
 type ResolveLogFilesUseCase struct {
 	log *slog.Logger
 }
 
+// New creates a new instance of ResolveLogFilesUseCase.
 func New(log *slog.Logger) *ResolveLogFilesUseCase {
 	return &ResolveLogFilesUseCase{
 		log: log,
 	}
 }
 
+// ParseLogFiles parses a list of paths into LogFile objects, handling both local and remote files.
 func (u *ResolveLogFilesUseCase) ParseLogFiles(paths ...string) ([]*log_file.LogFile, error) {
 	u.log.Info("parsing log files", slog.Any("paths", paths))
 
@@ -31,6 +34,7 @@ func (u *ResolveLogFilesUseCase) ParseLogFiles(paths ...string) ([]*log_file.Log
 	for _, path := range paths {
 		log := u.log.With(slog.String("path", path))
 
+		// Handle remote files
 		if u.isRemote(path) {
 			log.Debug("Detected remote file")
 			logFile, err := u.processRemote(log, path)
@@ -49,6 +53,7 @@ func (u *ResolveLogFilesUseCase) ParseLogFiles(paths ...string) ([]*log_file.Log
 			continue
 		}
 
+		// Handle local files or glob patterns
 		log.Debug("Detected local file or glob")
 		localFiles, err := u.processLocal(log, path)
 		if err != nil {
@@ -73,6 +78,7 @@ func (u *ResolveLogFilesUseCase) ParseLogFiles(paths ...string) ([]*log_file.Log
 	return logFiles, nil
 }
 
+// processLocal resolves local files using glob patterns and returns LogFile objects.
 func (u *ResolveLogFilesUseCase) processLocal(log *slog.Logger, path string) ([]*log_file.LogFile, error) {
 	var logFiles []*log_file.LogFile
 
@@ -93,6 +99,7 @@ func (u *ResolveLogFilesUseCase) processLocal(log *slog.Logger, path string) ([]
 	return logFiles, nil
 }
 
+// processRemote checks if a remote file exists and returns a LogFile object.
 func (u *ResolveLogFilesUseCase) processRemote(log *slog.Logger, path string) (*log_file.LogFile, error) {
 	log.Debug("Processing remote file")
 
@@ -110,6 +117,7 @@ func (u *ResolveLogFilesUseCase) processRemote(log *slog.Logger, path string) (*
 	return log_file.NewRemote(path), nil
 }
 
+// isRemote determines if a path is a remote URL.
 func (u *ResolveLogFilesUseCase) isRemote(path string) bool {
 	parsedURL, err := url.Parse(path)
 	if err != nil {

@@ -17,16 +17,18 @@ import (
 )
 
 const (
-	workers          = 5
-	relativeAccuracy = 1e-2
+	workers = 5
 )
 
+// AnalyzeLogsUseCase encapsulates the logic for analyzing Nginx log files concurrently.
 type AnalyzeLogsUseCase struct {
 	log             *slog.Logger
 	parser          *gonx.Parser
 	nginxTimeLayout string
 }
 
+// New creates a new AnalyzeLogsUseCase by initializing the Nginx parser.
+// Returns an error if the parser cannot be created from the given configuration.
 func New(log *slog.Logger, nginxConf []byte, nginxLogFormatName, nginxTimeLayout string) (*AnalyzeLogsUseCase, error) {
 	nginxConfReader := bytes.NewReader(nginxConf)
 
@@ -42,6 +44,9 @@ func New(log *slog.Logger, nginxConf []byte, nginxLogFormatName, nginxTimeLayout
 	}, nil
 }
 
+// Analyze processes multiple log files concurrently and returns aggregated statistics.
+// It filters log entries by the specified time range [from, to].
+// Returns an error if any file fails to process or statistics cannot be summarized.
 func (a *AnalyzeLogsUseCase) Analyze(
 	ctx context.Context,
 	from, to time.Time,
@@ -59,12 +64,14 @@ func (a *AnalyzeLogsUseCase) Analyze(
 
 	allStats := make(chan *statistics.Statistics, len(logFiles))
 
+	// Analyze all files
 	for _, logFile := range logFiles {
 		a.log.Debug("Scheduling file for analysis",
 			slog.String("path", logFile.Path()),
 			slog.Bool("is_remote", logFile.IsRemote()),
 		)
 
+		// Schedule file processing concurrently
 		erg.Go(func() error {
 			log := a.log.With(slog.String("path", logFile.Path()))
 			log.Debug("Starting file processing")
@@ -81,16 +88,17 @@ func (a *AnalyzeLogsUseCase) Analyze(
 			)
 
 			allStats <- stat
-
 			return nil
 		})
 	}
 
+	// Close the channel once all goroutines are done
 	go func() {
 		erg.Wait()
 		close(allStats)
 	}()
 
+	// Aggregate all collected statistics
 	finalStatistics, err := a.summarizeStatistics(allStats)
 	if err != nil {
 		a.log.Error("Failed to summarize statistics", sl.Err(err))
@@ -109,6 +117,8 @@ func (a *AnalyzeLogsUseCase) Analyze(
 	return finalStatistics, nil
 }
 
+// processFile opens a log file and analyzes its content, returning statistics for that file.
+// Returns an error if the file cannot be opened or analyzed.
 func (a *AnalyzeLogsUseCase) processFile(
 	log *slog.Logger,
 	logFile *log_file.LogFile,
@@ -130,6 +140,8 @@ func (a *AnalyzeLogsUseCase) processFile(
 	return stat, nil
 }
 
+// analyzeFile scans the log file line by line, parses each line, and updates statistics.
+// Lines outside the time range [from, to] are skipped.
 func (a *AnalyzeLogsUseCase) analyzeFile(log *slog.Logger, file io.Reader, from, to time.Time) (*statistics.Statistics, error) {
 	sc := bufio.NewScanner(file)
 	sc.Split(bufio.ScanLines)
@@ -177,6 +189,8 @@ func (a *AnalyzeLogsUseCase) analyzeFile(log *slog.Logger, file io.Reader, from,
 	return statistics, nil
 }
 
+// summarizeStatistics merges multiple Statistics objects into a single one.
+// Returns an error if merging fails.
 func (a *AnalyzeLogsUseCase) summarizeStatistics(allStats <-chan *statistics.Statistics) (*statistics.Statistics, error) {
 	var finalStat *statistics.Statistics
 

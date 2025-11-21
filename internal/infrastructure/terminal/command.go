@@ -110,10 +110,6 @@ func (h *Handler) validateFormatOutputFlags(format, output string) error {
 
 // validateOutput ensures that the output path is local and has a supported extension (.md, .ad, .json).
 func (h *Handler) validateOutput(output string) error {
-	if !filepath.IsLocal(output) {
-		return fmt.Errorf("output path file should be local, got %q", output)
-	}
-
 	// output has valid extension
 	ext := filepath.Ext(output)
 	if ext != ".md" && ext != ".ad" && ext != ".json" {

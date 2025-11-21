@@ -10,6 +10,7 @@ import (
 	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/hw3-logs/internal/domain/entities"
 )
 
+// mapGonxEntryToLogEntry converts a gonx.Entry into a domain LogEntry.
 func (a *AnalyzeLogsUseCase) mapGonxEntryToLogEntry(entry *gonx.Entry) (*entities.LogEntry, error) {
 	remoteAddr, err := entry.Field("remote_addr")
 	if err != nil {
@@ -79,6 +80,7 @@ func (a *AnalyzeLogsUseCase) mapGonxEntryToLogEntry(entry *gonx.Entry) (*entitie
 	}, nil
 }
 
+// parseRequest splits the request string into method, resource, and protocol.
 func (a *AnalyzeLogsUseCase) parseRequest(req string) (entities.Request, error) {
 	req = strings.TrimSpace(req)
 	parts := strings.Split(req, " ")

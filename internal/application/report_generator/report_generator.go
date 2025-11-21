@@ -10,10 +10,12 @@ import (
 	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/hw3-logs/internal/domain/statistics"
 )
 
+// LogParser defines the interface for parsing log files into LogFile objects.
 type LogParser interface {
 	ParseLogFiles(paths ...string) ([]*log_file.LogFile, error)
 }
 
+// Analyzer defines the interface for analyzing log files into statistics.
 type Analyzer interface {
 	Analyze(ctx context.Context, from time.Time, to time.Time, logFiles ...*log_file.LogFile) (*statistics.Statistics, error)
 }
@@ -23,16 +25,14 @@ type GenerateReportUseCase struct {
 	analyzer  Analyzer
 }
 
-func New(
-	logParser LogParser,
-	analyzer Analyzer,
-) *GenerateReportUseCase {
+func New(logParser LogParser, analyzer Analyzer) *GenerateReportUseCase {
 	return &GenerateReportUseCase{
 		logParser: logParser,
 		analyzer:  analyzer,
 	}
 }
 
+// GenerateReport parses log files, analyzes them, and returns a report.
 func (u *GenerateReportUseCase) GenerateReport(
 	ctx context.Context,
 	paths []string,
