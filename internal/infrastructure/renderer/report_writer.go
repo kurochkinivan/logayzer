@@ -5,6 +5,7 @@ import (
 	"io"
 	"os"
 
+	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/hw3-logs/internal/domain/entities"
 	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/hw3-logs/internal/domain/report"
 )
 
@@ -25,23 +26,32 @@ func (rw *ReportWriter) WriteReport(format, outputPath string, report *report.Re
 	}
 	defer f.Close()
 
-	local := NewLocalReport(report)
-
-	var writer Writer
-	switch format {
-	case "json":
-		writer = NewJSONWriter()
-	case "markdown":
-		writer = NewMarkdownWriter()
-	case "adoc":
-		writer = NewAdocWriter()
-	default:
-		return fmt.Errorf("unknown format %q", format)
+	writer, err := rw.Writer(format)
+	if err != nil {
+		return fmt.Errorf("failed to get writer by format: %w", err)
 	}
 
+	local := NewLocalReport(report)
 	if err := writer.Write(f, local); err != nil {
 		return fmt.Errorf("failed to write report to file: %w", err)
 	}
 
 	return nil
+}
+
+func (rw *ReportWriter) Writer(format string) (Writer, error) {
+	var writer Writer
+	f := entities.Format(format)
+
+	switch f {
+	case entities.FormatJSON:
+		writer = NewJSONWriter()
+	case entities.FormatMarkdown:
+		writer = NewMarkdownWriter()
+	case entities.FormatADOC:
+		writer = NewAdocWriter()
+	default:
+		return nil, fmt.Errorf("unknown format %q", format)
+	}
+	return writer, nil
 }

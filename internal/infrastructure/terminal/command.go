@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/urfave/cli/v3"
+	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/hw3-logs/internal/domain/entities"
 )
 
 func (h *Handler) Run(ctx context.Context, osArgs []string) error {
@@ -93,15 +94,9 @@ func (h *Handler) validateFromAndToFlags(from, to time.Time) error {
 // Expected mappings: markdown -> .md, json -> .json, adoc -> .ad.
 func (h *Handler) validateFormatOutputFlags(format, output string) error {
 	outputExt := filepath.Ext(output)
-	if format == "markdown" && outputExt != ".md" {
-		return fmt.Errorf("output extension %q and format %q do not match", outputExt, format)
-	}
-
-	if format == "json" && outputExt != ".json" {
-		return fmt.Errorf("output extension %q and format %q do not match", outputExt, format)
-	}
-
-	if format == "adoc" && outputExt != ".ad" {
+	f := entities.Format(format)
+	
+	if f.Extension() != outputExt {
 		return fmt.Errorf("output extension %q and format %q do not match", outputExt, format)
 	}
 
@@ -155,7 +150,7 @@ func (h *Handler) validateOutput(output string) error {
 
 // validateFormat checks that the format is one of the supported types: json, markdown, or adoc.
 func (h *Handler) validateFormat(format string) error {
-	if format != "json" && format != "markdown" && format != "adoc" {
+	if !entities.Format(format).IsValid() {
 		return fmt.Errorf("unsupported format: %q", format)
 	}
 
