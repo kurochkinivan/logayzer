@@ -37,6 +37,10 @@ func (s *Statistics) ResponseSizeMax() int {
 // ResponseSizeQuantile returns the estimated response size corresponding to the given quantile [0.0-1.0].
 // If no data was fed for quantile calculator, it returns 0.
 func (s *Statistics) ResponseSizeQuantile(q float64) (float64, error) {
+	if s.ddSketch.IsEmpty() {
+		return 0, nil
+	}
+
 	quantile, err := s.ddSketch.GetValueAtQuantile(q)
 	if err != nil {
 		return -1, fmt.Errorf("failed to get quantile %f: %w", q, err)

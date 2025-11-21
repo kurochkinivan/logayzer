@@ -40,7 +40,7 @@ func (l *LogFile) Open() (io.ReadCloser, error) {
 }
 
 // openRemote sends a GET request to the remote URL and returns the response body.
-// Returns an error if the request fails, the file is not found (404), or the response code is not 200.
+// Returns an error if the request fails or the file is not found (404).
 func (l *LogFile) openRemote() (io.ReadCloser, error) {
 	resp, err := http.Get(l.path)
 	if err != nil {
@@ -49,8 +49,6 @@ func (l *LogFile) openRemote() (io.ReadCloser, error) {
 
 	if resp.StatusCode == http.StatusNotFound {
 		return nil, fmt.Errorf("remote file not found at %q", l.path)
-	} else if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("got non 200 code from server: %d", resp.StatusCode)
 	}
 
 	return resp.Body, nil

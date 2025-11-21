@@ -134,7 +134,7 @@ func (a *AnalyzeLogsUseCase) analyzeFile(log *slog.Logger, file io.Reader, from,
 	sc := bufio.NewScanner(file)
 	sc.Split(bufio.ScanLines)
 
-	statistics, err := statistics.New(relativeAccuracy)
+	statistics, err := statistics.New(statistics.DefaultAccuracy)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create statistics: %w", err)
 	}
