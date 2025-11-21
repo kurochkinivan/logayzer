@@ -53,7 +53,7 @@ func (u *GenerateReportUseCase) GenerateReport(
 	}
 
 	// 3. Build report based on statistics
-	rep, err := report.NewReport(stats, paths, from, to, p95, topN)
+	rep, err := report.NewReport(stats, logFiles, from, to, p95, topN)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create report: %w", err)
 	}

@@ -1,6 +1,7 @@
 package renderer
 
 import (
+	"fmt"
 	"strings"
 	"time"
 
@@ -24,9 +25,9 @@ type Files []string
 type Date time.Time
 
 type ResponseSizeInBytes struct {
-	Average int `json:"average"`
-	Max     int `json:"max"`
-	P95     int `json:"p95"`
+	Average float64 `json:"average"`
+	Max     int     `json:"max"`
+	P95     float64 `json:"p95"`
 }
 
 type ResourceStats struct {
@@ -66,6 +67,32 @@ func (d Date) String() string {
 	}
 
 	return t.Format(time.DateOnly)
+}
+
+func (d Date) MarshalJSON() ([]byte, error) {
+	t := time.Time(d)
+
+	if t.IsZero() {
+		return []byte(`"-"`), nil
+	}
+
+	return []byte(`"` + t.Format(time.DateOnly) + `"`), nil
+}
+
+func (d *Date) UnmarshalJSON(data []byte) error {
+	s := strings.Trim(string(data), `"`)
+	if s == "-" || s == "" {
+		*d = Date(time.Time{})
+		return nil
+	}
+
+	t, err := time.Parse(time.DateOnly, s)
+	if err != nil {
+		return fmt.Errorf("invalid date format: %w", err)
+	}
+
+	*d = Date(t)
+	return nil
 }
 
 func NewLocalReport(src *report.Report) *Report {

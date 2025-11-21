@@ -14,9 +14,9 @@ func (r *ReportTables) CommonInformation(report *Report) [][]string {
 		{"Начальная дата", report.From.String()},               // start date
 		{"Конечная дата", report.To.String()},                  // end date
 		{"Количество запросов", strconv.Itoa(report.TotalRequestsCount)}, // total requests
-		{"Средний размер ответа", strconv.Itoa(report.ResponseSizeInBytes.Average)}, // avg response size
+		{"Средний размер ответа", strconv.FormatFloat(report.ResponseSizeInBytes.Average, 'f', 2, 64)}, // avg response size
 		{"Максимальный размер ответа", strconv.Itoa(report.ResponseSizeInBytes.Max)}, // max response size
-		{"95p размера ответа", strconv.Itoa(report.ResponseSizeInBytes.P95)}, // 95th percentile
+		{"95p размера ответа", strconv.FormatFloat(report.ResponseSizeInBytes.P95, 'f', 2, 64)}, // 95th percentile
 	}
 }
 

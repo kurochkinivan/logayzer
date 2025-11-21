@@ -8,29 +8,31 @@ import (
 	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/hw3-logs/internal/domain/entities"
 )
 
-func TestWeekday_String(t *testing.T) {
+func TestWeekday_StringRU(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
-		input entities.Weekday
-		want  string
+		input  entities.Weekday
+		wantRU string
+		wantEN string
 	}{
-		{entities.Monday, "Понедельник"},
-		{entities.Tuesday, "Вторник"},
-		{entities.Wednesday, "Среда"},
-		{entities.Thursday, "Четверг"},
-		{entities.Friday, "Пятница"},
-		{entities.Saturday, "Суббота"},
-		{entities.Sunday, "Воскресенье"},
-		{entities.Weekday(-1), "%!Weekday(-1)"},
-		{entities.Weekday(10), "%!Weekday(10)"},
+		{entities.Monday, "Понедельник", "Monday"},
+		{entities.Tuesday, "Вторник", "Tuesday"},
+		{entities.Wednesday, "Среда", "Wednesday"},
+		{entities.Thursday, "Четверг", "Thursday"},
+		{entities.Friday, "Пятница", "Friday"},
+		{entities.Saturday, "Суббота", "Saturday"},
+		{entities.Sunday, "Воскресенье", "Sunday"},
+		{entities.Weekday(-1), "%!Weekday(-1)", "%!Weekday(-1)"},
+		{entities.Weekday(10), "%!Weekday(10)", "%!Weekday(10)"},
 	}
 
 	for _, tt := range tests {
-		t.Run(tt.want, func(t *testing.T) {
+		t.Run(tt.wantEN, func(t *testing.T) {
 			t.Parallel()
 
-			assert.Equal(t, tt.want, tt.input.String())
+			assert.Equal(t, tt.wantEN, tt.input.String())
+			assert.Equal(t, tt.wantRU, tt.input.StringRU())
 		})
 	}
 }

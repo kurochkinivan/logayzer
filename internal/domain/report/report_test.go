@@ -7,14 +7,19 @@ import (
 
 	"github.com/stretchr/testify/suite"
 	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/hw3-logs/internal/domain/entities"
+	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/hw3-logs/internal/domain/log_file"
 	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/hw3-logs/internal/domain/report"
 	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/hw3-logs/internal/domain/statistics"
+)
+
+const (
+	epsilon = 1e-2
 )
 
 type ReportTestSuite struct {
 	suite.Suite
 	mockStats *MockStatistics
-	files     []string
+	files     []*log_file.LogFile
 	from      time.Time
 	to        time.Time
 	quantile  float64
@@ -27,7 +32,7 @@ func TestReportSuite(t *testing.T) {
 
 func (s *ReportTestSuite) SetupTest() {
 	s.mockStats = NewMockStatistics(s.T())
-	s.files = []string{"file1.log", "file2.log"}
+	s.files = []*log_file.LogFile{log_file.NewLocal("file1.log"), log_file.NewLocal("file2.log")}
 	s.from = time.Date(2024, 1, 1, 0, 0, 0, 0, time.UTC)
 	s.to = time.Date(2024, 1, 31, 23, 59, 59, 0, time.UTC)
 	s.quantile = 0.95
@@ -75,14 +80,15 @@ func (s *ReportTestSuite) TestNewReport_Success() {
 	s.Require().NoError(err)
 	s.NotNil(result)
 
-	s.Equal(s.files, result.Files)
+	s.Equal(s.files[0].Path(), result.Files[0])
+	s.Equal(s.files[1].Path(), result.Files[1])
 	s.Equal(s.from, result.From)
 	s.Equal(s.to, result.To)
 	s.Equal(totalRequests, result.TotalRequestsCount)
 
-	s.Equal(int(avgSize), result.ResponseSizeInBytes.Average)
+	s.InEpsilon(avgSize, result.ResponseSizeInBytes.Average, epsilon)
 	s.Equal(maxSize, result.ResponseSizeInBytes.Max)
-	s.Equal(int(quantileResult), result.ResponseSizeInBytes.P95)
+	s.InEpsilon(quantileResult, result.ResponseSizeInBytes.P95, epsilon)
 
 	s.Len(result.Resources, len(topResources))
 	s.Equal(topResources[0].Resource, result.Resources[0].Resource)
@@ -137,7 +143,7 @@ func (s *ReportTestSuite) TestNewReport_TopResourcesError() {
 
 func (s *ReportTestSuite) TestNewReport_EmptyData() {
 	// Arrange
-	emptyFiles := []string{}
+	emptyFiles := []*log_file.LogFile{}
 	quantileResult := 0.0
 	topResources := []statistics.ResourceStat{}
 	totalRequests := 0
@@ -219,7 +225,7 @@ func (s *ReportTestSuite) TestNewReport_WeekdayPercentageCalculation() {
 
 func (s *ReportTestSuite) TestNewReport_SlicesCopied() {
 	// Arrange
-	originalFiles := []string{"file1.log", "file2.log"}
+	originalFiles := []*log_file.LogFile{log_file.NewLocal("file1.log"), log_file.NewLocal("file2.log")}
 	originalProtocols := []string{"HTTP/1.1", "HTTP/2.0"}
 	quantileResult := 100.0
 	topResources := []statistics.ResourceStat{}
@@ -244,10 +250,6 @@ func (s *ReportTestSuite) TestNewReport_SlicesCopied() {
 	// Assert
 	s.Require().NoError(err)
 	s.NotNil(result)
-
-	// Check that files were actually copied
-	originalFiles[0] = "modified.log"
-	s.Equal("file1.log", result.Files[0])
 
 	// Check that protocols were actually copied
 	originalProtocols[0] = "modified"

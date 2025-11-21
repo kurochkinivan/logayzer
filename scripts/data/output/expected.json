@@ -1,13 +1,15 @@
 {
   "files": [
-    "part1.txt",
-    "part2.txt"
+    "/tmp/input/logs/part1.txt",
+    "/tmp/input/logs/part2.txt"
   ],
+  "from": "2000-01-01",
+  "to": "2025-01-01",
   "totalRequestsCount": 256,
   "responseSizeInBytes": {
     "average": 206.05,
-    "max": 3318.0,
-    "p95": 382.0
+    "max": 3318,
+    "p95": 347.28
   },
   "resources": [
     {
@@ -21,35 +23,58 @@
   ],
   "responseCodes": [
     {
-      "code": 304,
-      "totalResponsesCount": 139
+      "code": 200,
+      "totalResponsesCount": 14
     },
     {
       "code": 404,
       "totalResponsesCount": 103
     },
     {
-      "code": 200,
-      "totalResponsesCount": 14
+      "code": 304,
+      "totalResponsesCount": 139
     }
   ],
-  "requestsPerDate": [
+  "requestsPerWeekday": [
     {
-      "date": "2015-05-01",
-      "weekday": "Friday",
-      "totalRequestsCount": 1,
-      "totalRequestsPercentage": 0.39
+      "weekday": "Monday",
+      "totalRequestsCount": 0,
+      "totalRequestsPercentage": 0
     },
     {
-      "date": "2015-05-17",
+      "weekday": "Tuesday",
+      "totalRequestsCount": 0,
+      "totalRequestsPercentage": 0
+    },
+    {
+      "weekday": "Wednesday",
+      "totalRequestsCount": 0,
+      "totalRequestsPercentage": 0
+    },
+    {
+      "weekday": "Thursday",
+      "totalRequestsCount": 0,
+      "totalRequestsPercentage": 0
+    },
+    {
+      "weekday": "Friday",
+      "totalRequestsCount": 1,
+      "totalRequestsPercentage": 0.390625
+    },
+    {
+      "weekday": "Saturday",
+      "totalRequestsCount": 0,
+      "totalRequestsPercentage": 0
+    },
+    {
       "weekday": "Sunday",
       "totalRequestsCount": 255,
-      "totalRequestsPercentage": 99.61
+      "totalRequestsPercentage": 99.609375
     }
   ],
   "uniqueProtocols": [
-    "HTTP/1.1",
     "HTTP/1.0",
+    "HTTP/1.1",
     "HTTP/2.1",
     "grpc"
   ]

@@ -6,6 +6,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/urfave/cli/v3"
@@ -13,7 +14,16 @@ import (
 )
 
 func (h *Handler) Run(ctx context.Context, osArgs []string) error {
-	return h.app().Run(ctx, osArgs)
+	err := h.app().Run(ctx, osArgs)
+	if err != nil {
+		if strings.Contains(err.Error(), "Required flag") {
+			fmt.Fprintln(os.Stderr, err.Error())
+			os.Exit(ExitCodeInvalidInput)
+		}
+		return err
+	}
+
+	return nil
 }
 
 func (h *Handler) app() *cli.Command {
@@ -157,8 +167,9 @@ func (h *Handler) validateFormat(format string) error {
 	return nil
 }
 
-// validatePath checks each path in the slice to ensure it has a supported extension
-// (.txt, .log) and is either a valid local glob pattern or a remote URL.
+// validatePath checks that each path is either a valid remote URL
+// or a valid glob pattern that matches at least one file.
+// If a glob is syntactically valid but matches nothing, it's treated as an error.
 func (h *Handler) validatePath(paths []string) error {
 	for _, path := range paths {
 		ext := filepath.Ext(path)
@@ -166,20 +177,22 @@ func (h *Handler) validatePath(paths []string) error {
 			return fmt.Errorf("unsupported file extension in path %q", path)
 		}
 
-		if h.isValidRemote(path) || h.isValidGlob(path) {
+		// Remote URL
+		if h.isValidRemote(path) {
 			continue
 		}
 
-		return fmt.Errorf("provided path %q is neither valid local glob nor remote URL", path)
+		// Try glob
+		matches, globErr := filepath.Glob(path)
+		if globErr != nil {
+			return fmt.Errorf("invalid glob pattern %q: %w", path, globErr)
+		}
+		if len(matches) == 0 {
+			return fmt.Errorf("no files found for pattern %q", path)
+		}
 	}
 
 	return nil
-}
-
-// isValidGlob returns true if the given path is a valid glob pattern.
-func (h *Handler) isValidGlob(path string) bool {
-	_, err := filepath.Glob(path)
-	return err == nil
 }
 
 // isValidRemote returns true if the given path is a valid remote URL.

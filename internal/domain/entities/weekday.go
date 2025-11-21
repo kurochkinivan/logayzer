@@ -18,10 +18,18 @@ const (
 	Sunday
 )
 
-// String returns the Russian name of the day ("Понедельник", "Вторник", ...).
+// String returns the English name of the day ("Monday", "Tuesday", ...).
 func (d Weekday) String() string {
 	if Monday <= d && d <= Sunday {
-		return longDayNames[d]
+		return longDayNamesEN[d]
+	}
+	return "%!Weekday(" + strconv.Itoa(int(d)) + ")"
+}
+
+// String returns the Russian name of the day ("Понедельник", "Вторник", ...).
+func (d Weekday) StringRU() string {
+	if Monday <= d && d <= Sunday {
+		return longDayNamesRU[d]
 	}
 	return "%!Weekday(" + strconv.Itoa(int(d)) + ")"
 }
@@ -47,7 +55,7 @@ func WeekdayFromTimeWeekday(wd time.Weekday) Weekday {
 	}
 }
 
-var longDayNames = []string{
+var longDayNamesRU = []string{
 	"Понедельник",
 	"Вторник",
 	"Среда",
@@ -55,4 +63,14 @@ var longDayNames = []string{
 	"Пятница",
 	"Суббота",
 	"Воскресенье",
+}
+
+var longDayNamesEN = []string{
+	"Monday",
+	"Tuesday",
+	"Wednesday",
+	"Thursday",
+	"Friday",
+	"Saturday",
+	"Sunday",
 }

@@ -177,18 +177,31 @@ func TestValidatePath(t *testing.T) {
 	t.Parallel()
 	h := New(nil, nil, "v")
 
+	// Создаём временную директорию для локальных файлов
+	tempDir := t.TempDir()
+
+	// Генерация реальных .txt и .log файлов
+	tmpLog, err := os.CreateTemp(tempDir, "*.log")
+	require.NoError(t, err)
+	require.NoError(t, tmpLog.Close())
+
+	tmpTxt, err := os.CreateTemp(tempDir, "*.txt")
+	require.NoError(t, err)
+	require.NoError(t, tmpTxt.Close())
+
 	tests := []struct {
 		name    string
 		paths   []string
 		wantErr bool
 	}{
-		{"ok local .log", []string{"a.log"}, false},
-		{"ok local .txt", []string{"b.txt"}, false},
-		{"ok glob", []string{"*.log"}, false},
+		{"ok local .log", []string{tmpLog.Name()}, false},
+		{"ok local .txt", []string{tmpTxt.Name()}, false},
+		{"ok glob", []string{filepath.Join(tempDir, "*.log")}, false},
 		{"ok remote", []string{"https://site.com/log.txt"}, false},
 
-		{"err ext", []string{"a.md"}, true},
-		{"err mixed with one bad", []string{"a.log", "bad_ext.bin"}, true},
+		{"err ext", []string{filepath.Join(tempDir, "bad.md")}, true},
+		{"err mixed with one bad", []string{tmpLog.Name(), filepath.Join(tempDir, "bad.bin")}, true},
+		{"err not existing file", []string{filepath.Join(tempDir, "nonexistent.txt")}, true},
 	}
 
 	for _, tt := range tests {

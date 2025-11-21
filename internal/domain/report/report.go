@@ -2,9 +2,12 @@ package report
 
 import (
 	"fmt"
+	"math"
+	"sort"
 	"time"
 
 	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/hw3-logs/internal/domain/entities"
+	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/hw3-logs/internal/domain/log_file"
 	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/hw3-logs/internal/domain/statistics"
 )
 
@@ -22,9 +25,9 @@ type Report struct {
 
 // ResponseSizeInBytes holds metrics for response sizes.
 type ResponseSizeInBytes struct {
-	Average int
+	Average float64
 	Max     int
-	P95     int
+	P95     float64
 }
 
 // ResourceStats stores request counts for a specific resource.
@@ -62,7 +65,7 @@ type Statistics interface {
 // Returns an error if fetching the response size quantile or top N resources fails.
 func NewReport(
 	stat Statistics,
-	files []string,
+	logFiles []*log_file.LogFile,
 	from, to time.Time,
 	quantile float64,
 	topNReqestedResources int,
@@ -77,21 +80,32 @@ func NewReport(
 		return nil, fmt.Errorf("failed to get top %d requested resources: %w", topNReqestedResources, err)
 	}
 
+	fileNames := make([]string, len(logFiles))
+	for idx, lf := range logFiles {
+		fileNames[idx] = lf.Path()
+	}
+
+	protocols := stat.Protocols()
+	sort.Strings(protocols)
+
+	roundedAvg := math.Round(stat.ResponseSizeAvg()*100) / 100
+	roundedP95 := math.Round(q*100) / 100
+
 	return &Report{
-		Files:              append([]string{}, files...),
+		Files:              fileNames,
 		From:               from,
 		To:                 to,
 		TotalRequestsCount: stat.TotalRequestsCount(),
 		ResponseSizeInBytes: ResponseSizeInBytes{
-			Average: int(stat.ResponseSizeAvg()),
+			Average: roundedAvg,
 			Max:     stat.ResponseSizeMax(),
-			P95:     int(q),
+			P95:     roundedP95,
 		},
 		Resources:          mapResourcesToReport(resources),
 		ResponseCodes:      mapCodesToReport(stat.ResponseCodes()),
 		RequestsPerWeekday: mapRequestsPerWeekdayToReport(stat.RequestsPerWeekday(), stat.TotalRequestsCount()),
 
-		UniqueProtocols: append([]string{}, stat.Protocols()...),
+		UniqueProtocols: append([]string{}, protocols...),
 	}, nil
 }
 

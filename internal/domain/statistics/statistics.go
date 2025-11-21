@@ -96,6 +96,7 @@ func (s *Statistics) ProcessLog(log *entities.LogEntry) error {
 // Returns an error if merging DDSketch instances fails.
 func (s *Statistics) Merge(s2 *Statistics) error {
 	// Merge total requests count
+	s1TotalReqCount := s.totalReqCount
 	s.totalReqCount += s2.totalReqCount
 
 	// Merge max response size
@@ -103,7 +104,7 @@ func (s *Statistics) Merge(s2 *Statistics) error {
 
 	// Merge average response size
 	s.avgrespSize = mergeAverage(
-		s.totalReqCount,
+		s1TotalReqCount,
 		s2.totalReqCount,
 		s.avgrespSize,
 		s2.avgrespSize,
