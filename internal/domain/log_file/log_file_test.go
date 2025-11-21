@@ -14,6 +14,8 @@ import (
 func TestNewLocalAndRemoteCreation(t *testing.T) {
 	t.Parallel()
 	t.Run("NewLocal", func(t *testing.T) {
+		t.Parallel()
+
 		path := "/tmp/somefile.log"
 		f := log_file.NewLocal(path)
 		assert.False(t, f.IsRemote())
@@ -21,6 +23,8 @@ func TestNewLocalAndRemoteCreation(t *testing.T) {
 	})
 
 	t.Run("NewRemote", func(t *testing.T) {
+		t.Parallel()
+
 		path := "http://example.com/log"
 		f := log_file.NewRemote(path)
 		assert.True(t, f.IsRemote())
@@ -47,10 +51,12 @@ func TestOpenLocal(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			f := log_file.NewLocal(tt.path)
-			rc, err := f.Open()
+			rc, err := f.Open(t.Context())
 			if tt.wantErr {
-				assert.Error(t, err)
+				require.Error(t, err)
 				assert.Nil(t, rc)
 				return
 			}
@@ -74,7 +80,7 @@ func TestOpenRemote(t *testing.T) {
 	}{
 		{
 			name: "successful GET",
-			handler: func(w http.ResponseWriter, r *http.Request) {
+			handler: func(w http.ResponseWriter, _ *http.Request) {
 				w.WriteHeader(http.StatusOK)
 				w.Write([]byte("log content"))
 			},
@@ -83,7 +89,7 @@ func TestOpenRemote(t *testing.T) {
 		},
 		{
 			name: "404 not found",
-			handler: func(w http.ResponseWriter, r *http.Request) {
+			handler: func(w http.ResponseWriter, _ *http.Request) {
 				w.WriteHeader(http.StatusNotFound)
 			},
 			wantErr:     true,
@@ -91,7 +97,7 @@ func TestOpenRemote(t *testing.T) {
 		},
 		{
 			name: "server error",
-			handler: func(w http.ResponseWriter, r *http.Request) {
+			handler: func(w http.ResponseWriter, _ *http.Request) {
 				w.WriteHeader(http.StatusInternalServerError)
 			},
 			wantErr:     false,
@@ -101,15 +107,17 @@ func TestOpenRemote(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			server := httptest.NewServer(tt.handler)
 			defer server.Close()
 
 			f := log_file.NewRemote(server.URL)
-			rc, err := f.Open()
+			rc, err := f.Open(t.Context())
 
 			if tt.wantErr {
 				require.Error(t, err)
-				assert.ErrorContains(t, err, tt.errContains)
+				require.ErrorContains(t, err, tt.errContains)
 				assert.Nil(t, rc)
 				return
 			}
@@ -127,7 +135,7 @@ func TestOpenRemote_GetError(t *testing.T) {
 
 	f := log_file.NewRemote("http://127.0.0.1:0/unreachable")
 
-	rc, err := f.Open()
+	rc, err := f.Open(t.Context())
 	require.Error(t, err)
 	assert.Nil(t, rc)
 	assert.ErrorContains(t, err, "failed to send get request")
@@ -139,7 +147,7 @@ func TestOpenLocal_StatError(t *testing.T) {
 	path := "/root/forbidden_file.log"
 	f := log_file.NewLocal(path)
 
-	rc, err := f.Open()
+	rc, err := f.Open(t.Context())
 	require.Error(t, err)
 	assert.Nil(t, rc)
 	assert.ErrorContains(t, err, "failed to stat local file")

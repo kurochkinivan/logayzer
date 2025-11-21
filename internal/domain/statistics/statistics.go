@@ -58,7 +58,7 @@ func New(relativeAccuracy float64) (*Statistics, error) {
 // ProcessLog updates all metrics based on a single log entry.
 // It increments request count, updates max and average response size,
 // feeds the quantile sketch, and updates resource, status code, and protocol stats.
-func (s *Statistics) ProcessLog(log *entities.LogEntry) {
+func (s *Statistics) ProcessLog(log *entities.LogEntry) error {
 	// Count total of requests
 	s.totalReqCount++
 
@@ -69,7 +69,10 @@ func (s *Statistics) ProcessLog(log *entities.LogEntry) {
 	s.avgrespSize += (float64(log.BodyBytesSent) - s.avgrespSize) / float64(s.totalReqCount)
 
 	// Add value to quantile calculator
-	s.ddSketch.Add(float64(log.BodyBytesSent))
+	err := s.ddSketch.Add(float64(log.BodyBytesSent))
+	if err != nil {
+		return fmt.Errorf("failed to add value to ddSketch: %w", err)
+	}
 
 	// resource request counter
 	s.resourcesRequestCount[log.Request.Resource]++
@@ -83,51 +86,53 @@ func (s *Statistics) ProcessLog(log *entities.LogEntry) {
 
 	// Add protocol to set to keep track of unique protocols
 	s.protocols.Add(log.Request.Protocol)
+
+	return nil
 }
 
 // Merge combines another Statistics instance into the current one.
 // Useful for parallel/partitioned processing. Merges counts, max values,
 // incremental averages, quantile sketches, maps, and protocol sets.
 // Returns an error if merging DDSketch instances fails.
-func (s1 *Statistics) Merge(s2 *Statistics) error {
+func (s *Statistics) Merge(s2 *Statistics) error {
 	// Merge total requests count
-	s1.totalReqCount += s2.totalReqCount
+	s.totalReqCount += s2.totalReqCount
 
 	// Merge max response size
-	s1.maxrespSize = max(s1.maxrespSize, s2.maxrespSize)
+	s.maxrespSize = max(s.maxrespSize, s2.maxrespSize)
 
 	// Merge average response size
-	s1.avgrespSize = mergeAverage(
-		s1.totalReqCount,
+	s.avgrespSize = mergeAverage(
+		s.totalReqCount,
 		s2.totalReqCount,
-		s1.avgrespSize,
+		s.avgrespSize,
 		s2.avgrespSize,
 	)
 
 	// Merge quantile calculators
-	err := s1.ddSketch.MergeWith(s2.ddSketch)
+	err := s.ddSketch.MergeWith(s2.ddSketch)
 	if err != nil {
 		return fmt.Errorf("failed to merge ddSketches: %w", err)
 	}
 
 	// Merge resource requests counters
 	for resource, count := range s2.resourcesRequestCount {
-		s1.resourcesRequestCount[resource] += count
+		s.resourcesRequestCount[resource] += count
 	}
 
 	// Merge response code counters
 	for code, count := range s2.respCodesCount {
-		s1.respCodesCount[code] += count
+		s.respCodesCount[code] += count
 	}
 
 	// Merge requests per weekday
 	for weekday, count := range s2.requestsPerWeekday {
-		s1.requestsPerWeekday[weekday] += count
+		s.requestsPerWeekday[weekday] += count
 	}
 
 	// Merge unique protocols
 	for _, val := range s2.protocols.Values() {
-		s1.protocols.Add(val)
+		s.protocols.Add(val)
 	}
 
 	return nil

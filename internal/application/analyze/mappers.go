@@ -11,7 +11,7 @@ import (
 )
 
 // mapGonxEntryToLogEntry converts a gonx.Entry into a domain LogEntry.
-func (a *AnalyzeLogsUseCase) mapGonxEntryToLogEntry(entry *gonx.Entry) (*entities.LogEntry, error) {
+func (a *LogsUseCase) mapGonxEntryToLogEntry(entry *gonx.Entry) (*entities.LogEntry, error) {
 	remoteAddr, err := entry.Field("remote_addr")
 	if err != nil {
 		return nil, fmt.Errorf("failed to get remote_addr: %w", err)
@@ -81,7 +81,7 @@ func (a *AnalyzeLogsUseCase) mapGonxEntryToLogEntry(entry *gonx.Entry) (*entitie
 }
 
 // parseRequest splits the request string into method, resource, and protocol.
-func (a *AnalyzeLogsUseCase) parseRequest(req string) (entities.Request, error) {
+func (a *LogsUseCase) parseRequest(req string) (entities.Request, error) {
 	req = strings.TrimSpace(req)
 	parts := strings.Split(req, " ")
 	if len(parts) != 3 {

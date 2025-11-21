@@ -54,10 +54,28 @@ func TestStatisticsMerge(t *testing.T) {
 	s1, _ := statistics.New(relativeAccuracy)
 	s2, _ := statistics.New(relativeAccuracy)
 
-	s1.ProcessLog(&entities.LogEntry{BodyBytesSent: 100, Status: 200, Request: entities.Request{Resource: "/a", Protocol: "HTTP/1.1"}})
-	s1.ProcessLog(&entities.LogEntry{BodyBytesSent: 200, Status: 404, Request: entities.Request{Resource: "/b", Protocol: "HTTP/1.1"}})
+	s1.ProcessLog(
+		&entities.LogEntry{
+			BodyBytesSent: 100,
+			Status:        200,
+			Request:       entities.Request{Resource: "/a", Protocol: "HTTP/1.1"},
+		},
+	)
+	s1.ProcessLog(
+		&entities.LogEntry{
+			BodyBytesSent: 200,
+			Status:        404,
+			Request:       entities.Request{Resource: "/b", Protocol: "HTTP/1.1"},
+		},
+	)
 
-	s2.ProcessLog(&entities.LogEntry{BodyBytesSent: 300, Status: 200, Request: entities.Request{Resource: "/a", Protocol: "HTTP/2"}})
+	s2.ProcessLog(
+		&entities.LogEntry{
+			BodyBytesSent: 300,
+			Status:        200,
+			Request:       entities.Request{Resource: "/a", Protocol: "HTTP/2"},
+		},
+	)
 
 	err := s1.Merge(s2)
 	require.NoError(t, err)
@@ -115,10 +133,12 @@ func TestNew(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			st, err := statistics.New(tt.accuracy)
 			if tt.wantErr {
 				require.Error(t, err)
-				return 
+				return
 			}
 
 			require.NoError(t, err)

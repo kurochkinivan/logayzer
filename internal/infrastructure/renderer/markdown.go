@@ -3,101 +3,48 @@ package renderer
 import (
 	"fmt"
 	"io"
-	"net/http"
-	"strconv"
 
 	md "github.com/nao1215/markdown"
 )
 
-type MarkdownWriter struct{}
+type MarkdownWriter struct {
+	tables *ReportTables
+}
 
 func NewMarkdownWriter() *MarkdownWriter {
-	return &MarkdownWriter{}
+	return &MarkdownWriter{
+		tables: &ReportTables{},
+	}
 }
 
 func (m *MarkdownWriter) Write(w io.Writer, report *Report) error {
 	err := md.NewMarkdown(w).
 		H1("Отчет по анализу логов").
 		H3("Общая информация").
-		Table(m.commonInformation(report)).
+		Table(md.TableSet{
+			Header: []string{"Метрика", "Значение"},
+			Rows:   m.tables.CommonInformation(report),
+		}).
 		H3("Запрашиваемые ресурсы").
-		Table(m.requestedResources(report.Resources)).
+		Table(md.TableSet{
+			Header: []string{"Ресурс", "Количество"},
+			Rows:   m.tables.RequestedResources(report.Resources),
+		}).
 		H3("Коды ответа").
-		Table(m.codesCount(report.ResponseCodes)).
+		Table(md.TableSet{
+			Header: []string{"Код", "Имя", "Количество"},
+			Rows:   m.tables.CodesCount(report.ResponseCodes),
+		}).
 		H3("Статистика по дням недели").
-		Table(m.requestsPerWeekday(report.RequestsPerWeekday)).
+		Table(md.TableSet{
+			Header: []string{"День недели", "Количество запросов", "Доля запросов (%)"},
+			Rows:   m.tables.RequestsPerWeekday(report.RequestsPerWeekday),
+		}).
 		H3("Уникальные протоколы").
 		OrderedList(report.UniqueProtocols...).
 		Build()
 	if err != nil {
 		return fmt.Errorf("failed to build markdown: %w", err)
 	}
-
 	return nil
-}
-
-func (m *MarkdownWriter) commonInformation(report *Report) md.TableSet {
-	return md.TableSet{
-		Header: []string{"Метрика", "Значение"},
-		Rows: [][]string{
-			{"Файл(-ы)", report.Files.String()},
-			{"Начальная дата", report.From.String()},
-			{"Конечная дата", report.To.String()},
-			{"Количество запросов", strconv.Itoa(report.TotalRequestsCount)},
-			{"Средний размер ответа", strconv.Itoa(report.ResponseSizeInBytes.Average)},
-			{"Максимальный размер ответа", strconv.Itoa(report.ResponseSizeInBytes.Max)},
-			{"95p размера ответа", strconv.Itoa(report.ResponseSizeInBytes.P95)},
-		},
-	}
-}
-
-func (m *MarkdownWriter) requestedResources(resourceStats []ResourceStats) md.TableSet {
-	rows := make([][]string, len(resourceStats))
-	for idx, stat := range resourceStats {
-		rows[idx] = []string{
-			stat.Resource,
-			strconv.Itoa(stat.Count),
-		}
-	}
-
-	return md.TableSet{
-		Header: []string{"Ресурс", "Количество"},
-		Rows:   rows,
-	}
-}
-
-func (m *MarkdownWriter) codesCount(codeStat []ResponseCodeStats) md.TableSet {
-	rows := make([][]string, len(codeStat))
-	for idx, stat := range codeStat {
-		rows[idx] = []string{
-			strconv.Itoa(stat.Code),
-			http.StatusText(stat.Code),
-			strconv.Itoa(stat.Count),
-		}
-	}
-
-	return md.TableSet{
-		Header: []string{"Код", "Имя", "Количество"},
-		Rows:   rows,
-	}
-}
-
-func (m *MarkdownWriter) requestsPerWeekday(requestsStat []RequestsPerWeekdayStats) md.TableSet {
-	const sharePrecision = 2
-	const weekdays = 7
-
-	rows := make([][]string, 0, weekdays)
-
-	for _, stat := range requestsStat {
-		rows = append(rows, []string{
-			stat.Weekday,
-			strconv.Itoa(stat.RequestsCount),
-			strconv.FormatFloat(stat.RequestsPercentage, 'f', sharePrecision, 32),
-		})
-	}
-
-	return md.TableSet{
-		Header: []string{"День недели", "Количество запросов", "Доля запросов (%)"},
-		Rows:   rows,
-	}
 }

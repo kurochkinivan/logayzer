@@ -8,8 +8,9 @@ import (
 )
 
 type Report struct {
-	Files               Files `json:"files"`
-	From, To            Date
+	Files               Files                     `json:"files"`
+	From                Date                      `json:"from"`
+	To                  Date                      `json:"to"`
 	TotalRequestsCount  int                       `json:"totalRequestsCount"`
 	ResponseSizeInBytes ResponseSizeInBytes       `json:"responseSizeInBytes"`
 	Resources           []ResourceStats           `json:"resources"`

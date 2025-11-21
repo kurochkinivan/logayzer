@@ -74,7 +74,7 @@ func (h *Handler) app() *cli.Command {
 
 			return ctx, nil
 		},
-		OnUsageError: func(ctx context.Context, cmd *cli.Command, err error, isSubcommand bool) error {
+		OnUsageError: func(_ context.Context, _ *cli.Command, err error, _ bool) error {
 			return cli.Exit(err, ExitCodeInvalidInput)
 		},
 		Action: h.AnalyzeCommand,
@@ -95,7 +95,7 @@ func (h *Handler) validateFromAndToFlags(from, to time.Time) error {
 func (h *Handler) validateFormatOutputFlags(format, output string) error {
 	outputExt := filepath.Ext(output)
 	f := entities.Format(format)
-	
+
 	if f.Extension() != outputExt {
 		return fmt.Errorf("output extension %q and format %q do not match", outputExt, format)
 	}

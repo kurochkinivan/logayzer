@@ -111,7 +111,7 @@ func (s *LogFilesResolverTestSuite) TestParseLogFiles_DuplicatesSkipped_Local() 
 }
 
 func (s *LogFilesResolverTestSuite) TestParseLogFiles_RemoteFile_HappyPath() {
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusOK)
 	}))
 	defer server.Close()
@@ -129,7 +129,7 @@ func (s *LogFilesResolverTestSuite) TestParseLogFiles_RemoteFile_HappyPath() {
 }
 
 func (s *LogFilesResolverTestSuite) TestParseLogFiles_RemoteFile_NotFound() {
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusNotFound)
 	}))
 	defer server.Close()
@@ -142,7 +142,7 @@ func (s *LogFilesResolverTestSuite) TestParseLogFiles_RemoteFile_NotFound() {
 }
 
 func (s *LogFilesResolverTestSuite) TestParseLogFiles_MixedLocalAndRemote() {
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusOK)
 	}))
 	defer server.Close()

@@ -1,7 +1,6 @@
 package terminal
 
 import (
-	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
@@ -35,6 +34,8 @@ func TestValidateFromAndToFlags(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			err := h.validateFromAndToFlags(tt.from, tt.to)
 			if tt.wantErr {
 				assert.Error(t, err)
@@ -67,6 +68,8 @@ func TestValidateFormatOutputFlags(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			err := h.validateFormatOutputFlags(tt.format, tt.output)
 			if tt.wantErr {
 				assert.Error(t, err)
@@ -98,6 +101,7 @@ func TestValidateFormat(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			err := h.validateFormat(tt.format)
 			if tt.wantErr {
 				assert.Error(t, err)
@@ -157,6 +161,7 @@ func TestValidateOutput(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			err := h.validateOutput(tt.path)
 
 			if tt.wantErr {
@@ -170,7 +175,6 @@ func TestValidateOutput(t *testing.T) {
 
 func TestValidatePath(t *testing.T) {
 	t.Parallel()
-
 	h := New(nil, nil, "v")
 
 	tests := []struct {
@@ -189,7 +193,7 @@ func TestValidatePath(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-
+			t.Parallel()
 			err := h.validatePath(tt.paths)
 
 			if tt.wantErr {
@@ -199,10 +203,4 @@ func TestValidatePath(t *testing.T) {
 			}
 		})
 	}
-}
-
-func TestValidatePath1(t *testing.T) {
-	h := New(nil, nil, "")
-	err := h.validatePath([]string{"!!!!"})
-	fmt.Println(err)
 }

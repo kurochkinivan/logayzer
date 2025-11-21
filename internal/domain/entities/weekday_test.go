@@ -28,6 +28,8 @@ func TestWeekday_String(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.want, func(t *testing.T) {
+			t.Parallel()
+
 			assert.Equal(t, tt.want, tt.input.String())
 		})
 	}
@@ -52,6 +54,8 @@ func TestWeekdayFromTimeWeekday(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.input.String(), func(t *testing.T) {
+			t.Parallel()
+
 			assert.Equal(t, tt.want, entities.WeekdayFromTimeWeekday(tt.input))
 		})
 	}

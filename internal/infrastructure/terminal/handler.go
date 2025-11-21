@@ -26,7 +26,13 @@ type Handler struct {
 
 // ReportGenerator defines the interface for generating a report from log files.
 type ReportGenerator interface {
-	GenerateReport(ctx context.Context, paths []string, from, to time.Time, percentile float64, topNResorces int) (*report.Report, error)
+	GenerateReport(
+		ctx context.Context,
+		paths []string,
+		from, to time.Time,
+		percentile float64,
+		topNResorces int,
+	) (*report.Report, error)
 }
 
 // ReportWriter defines the interface for writing a generated report in a specific format.
@@ -72,7 +78,8 @@ func (h *Handler) AnalyzeWithFlags(
 		return fmt.Errorf("failed to generate report: %w", err)
 	}
 
-	if err := h.reportWriter.WriteReport(format, output, report); err != nil {
+	err = h.reportWriter.WriteReport(format, output, report)
+	if err != nil {
 		return fmt.Errorf("failed to write report: %w", err)
 	}
 

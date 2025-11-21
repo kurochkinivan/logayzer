@@ -14,7 +14,7 @@ import (
 func TestGenerateReport_HappyPath(t *testing.T) {
 	ctx := t.Context()
 	from, to := time.Now().Add(-time.Hour), time.Now()
-	
+
 	paths := []string{"a.log", "b.log"}
 	logFile1, logFile2 := log_file.NewLocal("a.log"), log_file.NewLocal("b.log")
 	logFiles := []*log_file.LogFile{logFile1, logFile2}

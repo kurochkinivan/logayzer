@@ -17,7 +17,7 @@ type LogParser interface {
 
 // Analyzer defines the interface for analyzing log files into statistics.
 type Analyzer interface {
-	Analyze(ctx context.Context, from time.Time, to time.Time, logFiles ...*log_file.LogFile) (*statistics.Statistics, error)
+	Analyze(ctx context.Context, from, to time.Time, logFiles ...*log_file.LogFile) (*statistics.Statistics, error)
 }
 
 type GenerateReportUseCase struct {

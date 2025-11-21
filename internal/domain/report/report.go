@@ -60,7 +60,13 @@ type Statistics interface {
 
 // NewReport creates a new report based on Statistics data.
 // Returns an error if fetching the response size quantile or top N resources fails.
-func NewReport(stat Statistics, files []string, from, to time.Time, quantile float64, topNReqestedResources int) (*Report, error) {
+func NewReport(
+	stat Statistics,
+	files []string,
+	from, to time.Time,
+	quantile float64,
+	topNReqestedResources int,
+) (*Report, error) {
 	q, err := stat.ResponseSizeQuantile(quantile)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get response size quantile %.2f: %w", quantile, err)

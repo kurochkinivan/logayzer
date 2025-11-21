@@ -58,7 +58,7 @@ func (a *Adoc) OrderedList(items ...string) *Adoc {
 func (a *Adoc) Table(t Table) *Adoc {
 	if err := t.ValidateColumns(); err != nil {
 		if a.err != nil {
-			a.err = fmt.Errorf("failed to validate columns: %w: %s", err, a.err)
+			a.err = fmt.Errorf("failed to validate columns: %w: %w", err, a.err)
 		} else {
 			a.err = fmt.Errorf("failed to validate columns: %w", err)
 		}

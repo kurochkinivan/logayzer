@@ -72,7 +72,7 @@ func (s *ReportTestSuite) TestNewReport_Success() {
 	result, err := report.NewReport(s.mockStats, s.files, s.from, s.to, s.quantile, s.topN)
 
 	// Assert
-	s.NoError(err)
+	s.Require().NoError(err)
 	s.NotNil(result)
 
 	s.Equal(s.files, result.Files)
@@ -111,9 +111,9 @@ func (s *ReportTestSuite) TestNewReport_QuantileError() {
 	result, err := report.NewReport(s.mockStats, s.files, s.from, s.to, s.quantile, s.topN)
 
 	// Assert
-	s.Error(err)
+	s.Require().Error(err)
 	s.Nil(result)
-	s.ErrorContains(err, "failed to get response size quantile")
+	s.Require().ErrorContains(err, "failed to get response size quantile")
 	s.ErrorIs(err, expectedErr)
 }
 
@@ -129,9 +129,9 @@ func (s *ReportTestSuite) TestNewReport_TopResourcesError() {
 	result, err := report.NewReport(s.mockStats, s.files, s.from, s.to, s.quantile, s.topN)
 
 	// Assert
-	s.Error(err)
+	s.Require().Error(err)
+	s.Require().ErrorContains(err, "failed to get top 5 requested resources")
 	s.Nil(result)
-	s.ErrorContains(err, "failed to get top 5 requested resources")
 	s.ErrorIs(err, expectedErr)
 }
 
@@ -158,9 +158,9 @@ func (s *ReportTestSuite) TestNewReport_EmptyData() {
 
 	// Act
 	result, err := report.NewReport(s.mockStats, emptyFiles, time.Time{}, time.Time{}, s.quantile, s.topN)
+	s.Require().NoError(err)
 
 	// Assert
-	s.NoError(err)
 	s.NotNil(result)
 	s.Empty(result.Files)
 	s.Equal(totalRequests, result.TotalRequestsCount)
@@ -202,7 +202,7 @@ func (s *ReportTestSuite) TestNewReport_WeekdayPercentageCalculation() {
 	result, err := report.NewReport(s.mockStats, s.files, s.from, s.to, s.quantile, s.topN)
 
 	// Assert
-	s.NoError(err)
+	s.Require().NoError(err)
 	s.NotNil(result)
 	s.Len(result.RequestsPerWeekday, 7)
 
@@ -242,7 +242,7 @@ func (s *ReportTestSuite) TestNewReport_SlicesCopied() {
 	result, err := report.NewReport(s.mockStats, originalFiles, s.from, s.to, s.quantile, s.topN)
 
 	// Assert
-	s.NoError(err)
+	s.Require().NoError(err)
 	s.NotNil(result)
 
 	// Check that files were actually copied

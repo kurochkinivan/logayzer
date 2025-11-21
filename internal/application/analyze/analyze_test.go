@@ -18,7 +18,7 @@ const (
 
 type AnalyzeTestSuite struct {
 	suite.Suite
-	analyzer *analyze.AnalyzeLogsUseCase
+	analyzer *analyze.LogsUseCase
 	from, to time.Time
 }
 
@@ -26,7 +26,7 @@ func TestAnalyzeTestSuite(t *testing.T) {
 	suite.Run(t, new(AnalyzeTestSuite))
 }
 
-func (suite *AnalyzeTestSuite) SetupTest() {
+func (s *AnalyzeTestSuite) SetupTest() {
 	log := slog.New(slog.DiscardHandler)
 	analyzer, err := analyze.New(
 		log,
@@ -34,170 +34,170 @@ func (suite *AnalyzeTestSuite) SetupTest() {
 		nginx_config.NGINXLogFormatName,
 		nginx_config.NGINXTimeLayout,
 	)
-	suite.Require().NoError(err)
-	suite.Require().NotNil(analyzer)
+	s.Require().NoError(err)
+	s.Require().NotNil(analyzer)
 
-	suite.analyzer = analyzer
-	suite.from = time.Date(2000, 1, 1, 0, 0, 0, 0, time.UTC) // 1st of January, 2000
-	suite.to = time.Now()                                    // now
+	s.analyzer = analyzer
+	s.from = time.Date(2000, 1, 1, 0, 0, 0, 0, time.UTC) // 1st of January, 2000
+	s.to = time.Now()                                    // now
 }
 
-func (suite *AnalyzeTestSuite) TestAnalyze_HappyPath() {
+func (s *AnalyzeTestSuite) TestAnalyze_HappyPath() {
 	tmpContent := []string{
 		`93.180.71.3 - - [17/May/2015:08:05:32 +0000] "GET /downloads/product_1 HTTP/1.1" 304 120 "-" "Debian APT-HTTP/1.3 (0.8.16~exp12ubuntu10.21)"`,
 		`93.180.71.3 - - [17/May/2015:08:05:23 +0000] "GET /downloads/product_1 HTTP/1.1" 304 780 "-" "Debian APT-HTTP/1.3 (0.8.16~exp12ubuntu10.21)"`,
 		`80.91.33.133 - - [17/May/2015:08:05:24 +0000] "GET /downloads/product_1 HTTP/1.1" 304 953 "-" "Debian APT-HTTP/1.3 (0.8.16~exp12ubuntu10.17)"`,
 	}
 
-	tmp, err := os.CreateTemp(suite.T().TempDir(), "*.txt")
-	suite.Require().NoError(err)
+	tmp, err := os.CreateTemp(s.T().TempDir(), "*.txt")
+	s.Require().NoError(err)
 	for _, contentLine := range tmpContent {
-		_, err := tmp.WriteString(contentLine + "\n")
-		suite.Require().NoError(err)
+		_, err = tmp.WriteString(contentLine + "\n")
+		s.Require().NoError(err)
 	}
-	suite.Require().NoError(tmp.Close())
+	s.Require().NoError(tmp.Close())
 
 	logfiles := []*log_file.LogFile{
 		log_file.NewLocal(tmp.Name()),
 	}
 
-	stat, err := suite.analyzer.Analyze(suite.T().Context(), suite.from, suite.to, logfiles...)
-	suite.Require().NoError(err)
-	suite.Require().NotNil(stat)
+	stat, err := s.analyzer.Analyze(s.T().Context(), s.from, s.to, logfiles...)
+	s.Require().NoError(err)
+	s.Require().NotNil(stat)
 
-	suite.Equal(len(tmpContent), stat.TotalRequestsCount())
-	suite.InEpsilon((120+780+953)/(float64(len(tmpContent))), stat.ResponseSizeAvg(), epsilon)
-	suite.Equal(953, stat.ResponseSizeMax())
+	s.Equal(len(tmpContent), stat.TotalRequestsCount())
+	s.InEpsilon((120+780+953)/(float64(len(tmpContent))), stat.ResponseSizeAvg(), epsilon)
+	s.Equal(953, stat.ResponseSizeMax())
 
 	quantile, err := stat.ResponseSizeQuantile(0.95)
-	suite.NoError(err)
-	suite.InEpsilon(780, quantile, epsilon)
+	s.Require().NoError(err)
+	s.InEpsilon(780, quantile, epsilon)
 
 	topResources, err := stat.TopNRequestedResources(10)
-	suite.NoError(err)
-	suite.NotEmpty(topResources)
+	s.Require().NoError(err)
+	s.NotEmpty(topResources)
 
 	weekdayStat := stat.RequestsPerWeekday()
-	suite.NotNil(weekdayStat)
+	s.NotNil(weekdayStat)
 
 	codesStat := stat.ResponseCodes()
-	suite.NotEmpty(codesStat)
+	s.NotEmpty(codesStat)
 }
 
-func (suite *AnalyzeTestSuite) TestAnalyze_NoFiles() {
-	stat, err := suite.analyzer.Analyze(suite.T().Context(), suite.from, suite.to)
-	suite.NoError(err)
-	suite.Nil(stat)
+func (s *AnalyzeTestSuite) TestAnalyze_NoFiles() {
+	stat, err := s.analyzer.Analyze(s.T().Context(), s.from, s.to)
+	s.Require().NoError(err)
+	s.Nil(stat)
 }
 
-func (suite *AnalyzeTestSuite) TestAnalyze_EmptyFile() {
-	tmp, err := os.CreateTemp(suite.T().TempDir(), "*.txt")
-	suite.Require().NoError(err)
-	suite.Require().NoError(tmp.Close())
+func (s *AnalyzeTestSuite) TestAnalyze_EmptyFile() {
+	tmp, err := os.CreateTemp(s.T().TempDir(), "*.txt")
+	s.Require().NoError(err)
+	s.Require().NoError(tmp.Close())
 
 	logfiles := []*log_file.LogFile{
 		log_file.NewLocal(tmp.Name()),
 	}
 
-	stat, err := suite.analyzer.Analyze(suite.T().Context(), suite.from, suite.to, logfiles...)
-	suite.Require().NoError(err)
-	suite.Require().NotNil(stat)
-	suite.Equal(0, stat.TotalRequestsCount())
+	stat, err := s.analyzer.Analyze(s.T().Context(), s.from, s.to, logfiles...)
+	s.Require().NoError(err)
+	s.Require().NotNil(stat)
+	s.Equal(0, stat.TotalRequestsCount())
 }
 
-func (suite *AnalyzeTestSuite) TestAnalyze_OutOfTimeRange() {
-	suite.from = time.Now().Add(time.Hour)
-	suite.to = time.Now().Add(2 * time.Hour)
+func (s *AnalyzeTestSuite) TestAnalyze_OutOfTimeRange() {
+	s.from = time.Now().Add(time.Hour)
+	s.to = time.Now().Add(2 * time.Hour)
 
 	tmpContent := []string{
 		`93.180.71.3 - - [17/May/2015:08:05:32 +0000] "GET /downloads/product_1 HTTP/1.1" 304 120 "-" "Debian APT-HTTP/1.3 (0.8.16~exp12ubuntu10.21)"`,
 	}
 
-	tmp, err := os.CreateTemp(suite.T().TempDir(), "*.txt")
-	suite.Require().NoError(err)
+	tmp, err := os.CreateTemp(s.T().TempDir(), "*.txt")
+	s.Require().NoError(err)
 	for _, contentLine := range tmpContent {
-		_, err := tmp.WriteString(contentLine + "\n")
-		suite.Require().NoError(err)
+		_, err = tmp.WriteString(contentLine + "\n")
+		s.Require().NoError(err)
 	}
-	suite.Require().NoError(tmp.Close())
+	s.Require().NoError(tmp.Close())
 
 	logfiles := []*log_file.LogFile{
 		log_file.NewLocal(tmp.Name()),
 	}
 
-	stat, err := suite.analyzer.Analyze(suite.T().Context(), suite.from, suite.to, logfiles...)
-	suite.Require().NoError(err)
-	suite.Require().NotNil(stat)
-	suite.Equal(0, stat.TotalRequestsCount())
+	stat, err := s.analyzer.Analyze(s.T().Context(), s.from, s.to, logfiles...)
+	s.Require().NoError(err)
+	s.Require().NotNil(stat)
+	s.Equal(0, stat.TotalRequestsCount())
 }
 
-func (suite *AnalyzeTestSuite) TestAnalyze_InvalidLines() {
+func (s *AnalyzeTestSuite) TestAnalyze_InvalidLines() {
 	tmpContent := []string{
 		`invalid line`,
 		`93.180.71.3 - - [17/May/2015:08:05:32 +0000] "GET /downloads/product_1 HTTP/1.1" 304 120 "-" "Debian APT-HTTP/1.3 (0.8.16~exp12ubuntu10.21)"`,
 		`another invalid`,
 	}
 
-	tmp, err := os.CreateTemp(suite.T().TempDir(), "*.txt")
-	suite.Require().NoError(err)
+	tmp, err := os.CreateTemp(s.T().TempDir(), "*.txt")
+	s.Require().NoError(err)
 	for _, contentLine := range tmpContent {
-		_, err := tmp.WriteString(contentLine + "\n")
-		suite.Require().NoError(err)
+		_, err = tmp.WriteString(contentLine + "\n")
+		s.Require().NoError(err)
 	}
-	suite.Require().NoError(tmp.Close())
+	s.Require().NoError(tmp.Close())
 
 	logfiles := []*log_file.LogFile{
 		log_file.NewLocal(tmp.Name()),
 	}
 
-	stat, err := suite.analyzer.Analyze(suite.T().Context(), suite.from, suite.to, logfiles...)
-	suite.Require().NoError(err)
-	suite.Require().NotNil(stat)
+	stat, err := s.analyzer.Analyze(s.T().Context(), s.from, s.to, logfiles...)
+	s.Require().NoError(err)
+	s.Require().NotNil(stat)
 	// Only one valid line, others skipped
-	suite.Equal(1, stat.TotalRequestsCount())
+	s.Equal(1, stat.TotalRequestsCount())
 }
 
-func (suite *AnalyzeTestSuite) TestAnalyze_MultipleFiles() {
+func (s *AnalyzeTestSuite) TestAnalyze_MultipleFiles() {
 	tmpContent1 := []string{
 		`93.180.71.3 - - [17/May/2015:08:05:32 +0000] "GET /downloads/product_1 HTTP/1.1" 304 120 "-" "Debian APT-HTTP/1.3 (0.8.16~exp12ubuntu10.21)"`,
 	}
 
-	tmp1, err := os.CreateTemp(suite.T().TempDir(), "*.txt")
-	suite.Require().NoError(err)
+	tmp1, err := os.CreateTemp(s.T().TempDir(), "*.txt")
+	s.Require().NoError(err)
 	for _, contentLine := range tmpContent1 {
-		_, err := tmp1.WriteString(contentLine + "\n")
-		suite.Require().NoError(err)
+		_, err = tmp1.WriteString(contentLine + "\n")
+		s.Require().NoError(err)
 	}
-	suite.Require().NoError(tmp1.Close())
+	s.Require().NoError(tmp1.Close())
 
 	tmpContent2 := []string{
 		`217.168.17.5 - - [17/May/2015:08:05:34 +0000] "GET /downloads/product_2 HTTP/1.1" 200 490 "-" "Debian APT-HTTP/1.3 (0.8.10.3)"`,
 	}
 
-	tmp2, err := os.CreateTemp(suite.T().TempDir(), "*.txt")
-	suite.Require().NoError(err)
+	tmp2, err := os.CreateTemp(s.T().TempDir(), "*.txt")
+	s.Require().NoError(err)
 	for _, contentLine := range tmpContent2 {
-		_, err := tmp2.WriteString(contentLine + "\n")
-		suite.Require().NoError(err)
+		_, err = tmp2.WriteString(contentLine + "\n")
+		s.Require().NoError(err)
 	}
-	suite.Require().NoError(tmp2.Close())
+	s.Require().NoError(tmp2.Close())
 
 	logfiles := []*log_file.LogFile{
 		log_file.NewLocal(tmp1.Name()),
 		log_file.NewLocal(tmp2.Name()),
 	}
 
-	stat, err := suite.analyzer.Analyze(suite.T().Context(), suite.from, suite.to, logfiles...)
-	suite.Require().NoError(err)
-	suite.Require().NotNil(stat)
-	suite.Equal(2, stat.TotalRequestsCount())
+	stat, err := s.analyzer.Analyze(s.T().Context(), s.from, s.to, logfiles...)
+	s.Require().NoError(err)
+	s.Require().NotNil(stat)
+	s.Equal(2, stat.TotalRequestsCount())
 }
 
-func (suite *AnalyzeTestSuite) TestAnalyze_FileNotFound() {
+func (s *AnalyzeTestSuite) TestAnalyze_FileNotFound() {
 	logfiles := []*log_file.LogFile{
 		log_file.NewLocal("/nonexistent/path.txt"),
 	}
 
-	_, err := suite.analyzer.Analyze(suite.T().Context(), suite.from, suite.to, logfiles...)
-	suite.ErrorContains(err, "failed to open file")
+	_, err := s.analyzer.Analyze(s.T().Context(), s.from, s.to, logfiles...)
+	s.ErrorContains(err, "failed to open file")
 }

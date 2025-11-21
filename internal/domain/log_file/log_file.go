@@ -1,6 +1,7 @@
 package log_file
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -32,17 +33,22 @@ func NewRemote(url string) *LogFile {
 
 // Open opens the log file for reading.
 // Returns an io.ReadCloser and an error if opening fails.
-func (l *LogFile) Open() (io.ReadCloser, error) {
+func (l *LogFile) Open(ctx context.Context) (io.ReadCloser, error) {
 	if l.isRemote {
-		return l.openRemote()
+		return l.openRemote(ctx)
 	}
 	return l.openLocal()
 }
 
 // openRemote sends a GET request to the remote URL and returns the response body.
 // Returns an error if the request fails or the file is not found (404).
-func (l *LogFile) openRemote() (io.ReadCloser, error) {
-	resp, err := http.Get(l.path)
+func (l *LogFile) openRemote(ctx context.Context) (io.ReadCloser, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, l.path, nil)
+	if err != nil {
+		return nil, fmt.Errorf("failed to create request to %q: %w", l.path, err)
+	}
+
+	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("failed to send get request to %q: %w", l.path, err)
 	}
