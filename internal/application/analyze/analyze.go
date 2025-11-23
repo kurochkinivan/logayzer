@@ -181,7 +181,7 @@ func (a *LogsUseCase) analyzeFile(
 			continue
 		}
 
-		if logEntry.LogTime.Before(from) || logEntry.LogTime.After(to) {
+		if !a.inInterval(logEntry.LogTime, from, to) {
 			continue
 		}
 
@@ -230,4 +230,16 @@ func (a *LogsUseCase) summarizeStatistics(
 	a.log.InfoContext(ctx, "Summarization completed", slog.Int("merged_count", merged))
 
 	return finalStat, nil
+}
+
+func (a *LogsUseCase) inInterval(timestamp, from, to time.Time) bool {
+	if from.IsZero() && to.IsZero() {
+		return true
+	}
+
+	if timestamp.After(from) && timestamp.Before(to) {
+		return true
+	}
+
+	return false
 }

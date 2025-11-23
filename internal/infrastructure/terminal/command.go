@@ -64,7 +64,6 @@ func (h *Handler) app() *cli.Command {
 			&cli.TimestampFlag{
 				Name:   "to",
 				Usage:  "End time for analysis (ISO8601). Defaults to last log entry if omitted.",
-				Value:  time.Now(),
 				Config: cli.TimestampConfig{Layouts: []string{time.RFC3339}},
 			},
 		},
