@@ -201,3 +201,97 @@ func (s *AnalyzeTestSuite) TestAnalyze_FileNotFound() {
 	_, err := s.analyzer.Analyze(s.T().Context(), s.from, s.to, logfiles...)
 	s.ErrorContains(err, "failed to open file")
 }
+
+func (s *AnalyzeTestSuite) TestAnalyze_TimeRange_Table() {
+	const logLine = `93.180.71.3 - - [10/Jan/2020:10:00:00 +0000] "GET /x HTTP/1.1" 200 100 "-" "ua"`
+
+	tmp, err := os.CreateTemp(s.T().TempDir(), "*.txt")
+	s.Require().NoError(err)
+	_, err = tmp.WriteString(logLine + "\n")
+	s.Require().NoError(err)
+	s.Require().NoError(tmp.Close())
+
+	logfiles := []*log_file.LogFile{
+		log_file.NewLocal(tmp.Name()),
+	}
+
+	// timestamp used inside logLine
+	ts := time.Date(2020, 1, 10, 10, 0, 0, 0, time.UTC)
+
+	tests := []struct {
+		name     string
+		from     time.Time
+		to       time.Time
+		wantCnt  int
+	}{
+		{
+			name:    "from=nil to=nil → include all",
+			from:    time.Time{},
+			to:      time.Time{},
+			wantCnt: 1,
+		},
+		{
+			name:    "from=ts to=nil → include",
+			from:    ts,
+			to:      time.Time{},
+			wantCnt: 1,
+		},
+		{
+			name:    "from=ts+1ns to=nil → exclude",
+			from:    ts.Add(time.Nanosecond),
+			to:      time.Time{},
+			wantCnt: 0,
+		},
+		{
+			name:    "from=nil to=ts → include",
+			from:    time.Time{},
+			to:      ts,
+			wantCnt: 1,
+		},
+		{
+			name:    "from=nil to=ts-1ns → exclude",
+			from:    time.Time{},
+			to:      ts.Add(-time.Nanosecond),
+			wantCnt: 0,
+		},
+		{
+			name:    "[ts, ts] inclusive → include",
+			from:    ts,
+			to:      ts,
+			wantCnt: 1,
+		},
+		{
+			name:    "[ts+1ns, ts+1ns] both outside → exclude",
+			from:    ts.Add(time.Nanosecond),
+			to:      ts.Add(time.Nanosecond),
+			wantCnt: 0,
+		},
+		{
+			name:    "[ts-1ns, ts+1ns] → include",
+			from:    ts.Add(-time.Nanosecond),
+			to:      ts.Add(time.Nanosecond),
+			wantCnt: 1,
+		},
+		{
+			name:    "[ts+1ns, ts-1ns] invalid range → exclude",
+			from:    ts.Add(time.Nanosecond),
+			to:      ts.Add(-time.Nanosecond),
+			wantCnt: 0,
+		},
+	}
+
+	for _, tc := range tests {
+		s.Run(tc.name, func() {
+			stat, err := s.analyzer.Analyze(
+				s.T().Context(),
+				tc.from,
+				tc.to,
+				logfiles...,
+			)
+			s.Require().NoError(err)
+			s.Require().NotNil(stat)
+			s.Equal(tc.wantCnt, stat.TotalRequestsCount())
+		})
+	}
+}
+

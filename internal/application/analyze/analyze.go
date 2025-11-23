@@ -232,14 +232,20 @@ func (a *LogsUseCase) summarizeStatistics(
 	return finalStat, nil
 }
 
+// inInterval returns true if timestamp falls within [from, to],
+// handling nil-equivalent zero values as open bounds.
 func (a *LogsUseCase) inInterval(timestamp, from, to time.Time) bool {
 	if from.IsZero() && to.IsZero() {
 		return true
 	}
 
-	if timestamp.After(from) && timestamp.Before(to) {
-		return true
+	if !from.IsZero() && to.IsZero() {
+		return !timestamp.Before(from)
 	}
 
-	return false
+	if from.IsZero() && !to.IsZero() {
+		return !timestamp.After(to)
+	}
+
+	return !timestamp.Before(from) && !timestamp.After(to)
 }
