@@ -13,7 +13,7 @@ func NewJSONWriter() *JSONWriter {
 }
 
 func (j *JSONWriter) Write(w io.Writer, report *Report) error {
-	data, err := json.Marshal(report)
+	data, err := json.MarshalIndent(report, "", "\t")
 	if err != nil {
 		return fmt.Errorf("failed to marshal report to json: %w", err)
 	}
