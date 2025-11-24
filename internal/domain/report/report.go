@@ -32,7 +32,7 @@ type Report struct {
 type ResponseSizeInBytes struct {
 	Average float64
 	Max     int
-	P95     float64
+	P95     int
 }
 
 // ResourceStats stores request counts for a specific resource.
@@ -92,7 +92,7 @@ func NewReport(
 	sort.Strings(protocols)
 
 	roundedAvg := math.Round(stat.ResponseSizeAvg()*100) / 100
-	roundedP95 := math.Round(q95*100) / 100
+	roundedP95 := int(math.Ceil(q95))
 
 	return &Report{
 		Files:              fileNames,
@@ -107,7 +107,7 @@ func NewReport(
 		Resources:          mapResourcesToReport(resources),
 		ResponseCodes:      mapCodesToReport(stat.ResponseCodes()),
 		RequestsPerWeekday: mapRequestsPerWeekdayToReport(stat.RequestsPerWeekday(), stat.TotalRequestsCount()),
-		UniqueProtocols: append([]string{}, protocols...),
+		UniqueProtocols:    append([]string{}, protocols...),
 	}, nil
 }
 

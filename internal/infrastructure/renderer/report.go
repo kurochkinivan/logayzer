@@ -27,7 +27,7 @@ type Date time.Time
 type ResponseSizeInBytes struct {
 	Average float64 `json:"average"`
 	Max     int     `json:"max"`
-	P95     float64 `json:"p95"`
+	P95     int     `json:"p95"`
 }
 
 type ResourceStats struct {
