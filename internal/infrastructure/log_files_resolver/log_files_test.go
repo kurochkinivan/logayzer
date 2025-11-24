@@ -9,12 +9,12 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/suite"
-	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/hw3-logs/internal/application/log_files_resolver"
+	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/hw3-logs/internal/infrastructure/log_files_resolver"
 )
 
 type LogFilesResolverTestSuite struct {
 	suite.Suite
-	resolver         *log_files_resolver.ResolveLogFilesUseCase
+	resolver         *log_files_resolver.LogFilesResolver
 	tmp1, tmp2, tmp3 *os.File
 	tempDir          string
 }
