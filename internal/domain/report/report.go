@@ -92,7 +92,7 @@ func NewReport(
 	sort.Strings(protocols)
 
 	roundedAvg := math.Round(stat.ResponseSizeAvg()*100) / 100
-	roundedP95 := int(math.Ceil(q95))
+	roundedP95 := int(q95)
 
 	return &Report{
 		Files:              fileNames,
