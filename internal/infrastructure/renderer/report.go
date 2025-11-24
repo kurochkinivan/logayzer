@@ -60,8 +60,8 @@ func (f Files) String() string {
 	return files.String()
 }
 
-func (d Date) String() string {
-	t := time.Time(d)
+func (d *Date) String() string {
+	t := time.Time(*d)
 
 	if t.IsZero() {
 		return "-"
@@ -70,8 +70,8 @@ func (d Date) String() string {
 	return t.Format(time.DateOnly)
 }
 
-func (d Date) MarshalJSON() ([]byte, error) {
-	t := time.Time(d)
+func (d *Date) MarshalJSON() ([]byte, error) {
+	t := time.Time(*d)
 
 	if t.IsZero() {
 		return []byte(`"-"`), nil

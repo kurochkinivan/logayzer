@@ -46,6 +46,6 @@ func (a *AdocWriter) Write(w io.Writer, report *Report) error {
 	if err != nil {
 		return fmt.Errorf("failed to build adoc: %w", err)
 	}
-	
+
 	return nil
 }

@@ -26,7 +26,7 @@ func (d Weekday) String() string {
 	return "%!Weekday(" + strconv.Itoa(int(d)) + ")"
 }
 
-// String returns the Russian name of the day ("Понедельник", "Вторник", ...).
+// StringRU returns the Russian name of the day ("Понедельник", "Вторник", ...).
 func (d Weekday) StringRU() string {
 	if Monday <= d && d <= Sunday {
 		return longDayNamesRU[d]

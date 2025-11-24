@@ -219,10 +219,10 @@ func (s *AnalyzeTestSuite) TestAnalyze_TimeRange_Table() {
 	ts := time.Date(2020, 1, 10, 10, 0, 0, 0, time.UTC)
 
 	tests := []struct {
-		name     string
-		from     time.Time
-		to       time.Time
-		wantCnt  int
+		name    string
+		from    time.Time
+		to      time.Time
+		wantCnt int
 	}{
 		{
 			name:    "from=nil to=nil → include all",
@@ -294,4 +294,3 @@ func (s *AnalyzeTestSuite) TestAnalyze_TimeRange_Table() {
 		})
 	}
 }
-

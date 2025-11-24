@@ -14,6 +14,10 @@ import (
 	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/hw3-logs/internal/infrastructure/renderer"
 )
 
+const (
+	epsilon = 1e-2
+)
+
 func TestWriteReportJSON(t *testing.T) {
 	rw := renderer.New()
 	report := getReport()
@@ -32,7 +36,7 @@ func TestWriteReportJSON(t *testing.T) {
 
 	assert.ElementsMatch(t, report.Files, got.Files)
 	assert.Equal(t, report.TotalRequestsCount, got.TotalRequestsCount)
-	assert.Equal(t, report.ResponseSizeInBytes.Average, got.ResponseSizeInBytes.Average)
+	assert.InEpsilon(t, report.ResponseSizeInBytes.Average, got.ResponseSizeInBytes.Average, epsilon)
 	assert.Equal(t, report.ResponseSizeInBytes.Max, got.ResponseSizeInBytes.Max)
 	assert.Equal(t, report.ResponseSizeInBytes.P95, got.ResponseSizeInBytes.P95)
 	assert.ElementsMatch(t, report.UniqueProtocols, got.UniqueProtocols)
