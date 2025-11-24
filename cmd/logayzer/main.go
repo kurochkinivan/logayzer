@@ -25,6 +25,7 @@ func main() {
 	log := setUpLogger(env)
 	log.Info("Initializing application", slog.String("version", version))
 
+	renderer := renderer.New()
 	logFilesResolverUseCase := log_files_resolver.New(log)
 	analyzeUseCase, err := analyze.New(
 		log,
@@ -36,11 +37,9 @@ func main() {
 		log.Error("Failed to create AnalyzeLogsUseCase", sl.Err(err))
 		return
 	}
-	reportGeneratorUseCase := report_generator.New(logFilesResolverUseCase, analyzeUseCase)
+	reportGeneratorUseCase := report_generator.New(logFilesResolverUseCase, analyzeUseCase, renderer)
 
-	renderer := renderer.New()
-
-	h := terminal.New(reportGeneratorUseCase, renderer, version)
+	h := terminal.New(reportGeneratorUseCase, version)
 	if err := h.Run(context.Background(), os.Args); err != nil {
 		log.Error("Terminal handler failed", sl.Err(err))
 		return

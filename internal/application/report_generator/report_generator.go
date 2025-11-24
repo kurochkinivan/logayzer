@@ -20,15 +20,22 @@ type Analyzer interface {
 	Analyze(ctx context.Context, from, to time.Time, logFiles ...*log_file.LogFile) (*statistics.Statistics, error)
 }
 
-type GenerateReportUseCase struct {
-	logParser LogParser
-	analyzer  Analyzer
+// ReportWriter defines the interface for writing a generated report in a specific format.
+type ReportWriter interface {
+	WriteReport(format string, outputPath string, report *report.Report) error
 }
 
-func New(logParser LogParser, analyzer Analyzer) *GenerateReportUseCase {
+type GenerateReportUseCase struct {
+	logParser    LogParser
+	analyzer     Analyzer
+	reportWriter ReportWriter
+}
+
+func New(logParser LogParser, analyzer Analyzer, reportWriter ReportWriter) *GenerateReportUseCase {
 	return &GenerateReportUseCase{
-		logParser: logParser,
-		analyzer:  analyzer,
+		logParser:    logParser,
+		analyzer:     analyzer,
+		reportWriter: reportWriter,
 	}
 }
 
@@ -37,24 +44,31 @@ func (u *GenerateReportUseCase) GenerateReport(
 	ctx context.Context,
 	paths []string,
 	from, to time.Time,
-) (*report.Report, error) {
+	format, output string,
+) error {
 	// 1. Parse files and convert them to []*domain.LogFile
 	logFiles, err := u.logParser.ParseLogFiles(paths...)
 	if err != nil {
-		return nil, fmt.Errorf("failed to parse log files: %w", err)
+		return fmt.Errorf("failed to parse log files: %w", err)
 	}
 
 	// 2. Analyze files
 	stats, err := u.analyzer.Analyze(ctx, from, to, logFiles...)
 	if err != nil {
-		return nil, fmt.Errorf("failed to analyze files: %w", err)
+		return fmt.Errorf("failed to analyze files: %w", err)
 	}
 
 	// 3. Build report based on statistics
-	rep, err := report.NewReport(stats, logFiles, from, to)
+	report, err := report.NewReport(stats, logFiles, from, to)
 	if err != nil {
-		return nil, fmt.Errorf("failed to create report: %w", err)
+		return fmt.Errorf("failed to create report: %w", err)
 	}
 
-	return rep, nil
+	// 4. Write generated report to the output path using format
+	err = u.reportWriter.WriteReport(format, output, report)
+	if err != nil {
+		return fmt.Errorf("failed to write report: %w", err)
+	}
+
+	return nil
 }

@@ -6,7 +6,6 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
-	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/hw3-logs/internal/domain/report"
 	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/hw3-logs/internal/infrastructure/terminal"
 )
 
@@ -24,17 +23,11 @@ func TestAnalyzeWithFlags_HappyPath(t *testing.T) {
 	from := time.Now().Add(-time.Hour)
 	to := time.Now()
 
-	// expected report returned by GenerateReport
-	rep := &report.Report{}
-
 	// mocks
 	gen := NewMockReportGenerator(t)
-	gen.EXPECT().GenerateReport(ctx, paths, from, to).Return(rep, nil)
+	gen.EXPECT().GenerateReport(ctx, paths, from, to, format, output).Return(nil)
 
-	wr := NewMockReportWriter(t)
-	wr.EXPECT().WriteReport(format, output, rep).Return(nil)
-
-	h := terminal.New(gen, wr, version)
+	h := terminal.New(gen, version)
 
 	err := h.AnalyzeWithFlags(ctx, paths, format, output, from, to)
 	require.NoError(t, err)

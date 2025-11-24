@@ -19,10 +19,10 @@ packages:
     interfaces:
       LogParser:
       Analyzer:
+      ReportWriter:
   gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/hw3-logs/internal/infrastructure/terminal:
     interfaces:
       ReportGenerator:
-      ReportWriter:
 
   
     

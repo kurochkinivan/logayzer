@@ -6,7 +6,6 @@ import (
 	"time"
 
 	"github.com/urfave/cli/v3"
-	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/hw3-logs/internal/domain/report"
 )
 
 const (
@@ -17,28 +16,17 @@ const (
 // Handler processes CLI commands for generating and writing reports.
 type Handler struct {
 	reportGenerator ReportGenerator
-	reportWriter    ReportWriter
 	version         string
 }
 
 // ReportGenerator defines the interface for generating a report from log files.
 type ReportGenerator interface {
-	GenerateReport(
-		ctx context.Context,
-		paths []string,
-		from, to time.Time,
-	) (*report.Report, error)
+	GenerateReport(ctx context.Context, paths []string, from, to time.Time, format, output string) error
 }
 
-// ReportWriter defines the interface for writing a generated report in a specific format.
-type ReportWriter interface {
-	WriteReport(format string, outputPath string, report *report.Report) error
-}
-
-func New(reportGenerator ReportGenerator, reportWriter ReportWriter, version string) *Handler {
+func New(reportGenerator ReportGenerator, version string) *Handler {
 	return &Handler{
 		reportGenerator: reportGenerator,
-		reportWriter:    reportWriter,
 		version:         version,
 	}
 }
@@ -68,14 +56,9 @@ func (h *Handler) AnalyzeWithFlags(
 	output string,
 	from, to time.Time,
 ) error {
-	report, err := h.reportGenerator.GenerateReport(ctx, paths, from, to)
+	err := h.reportGenerator.GenerateReport(ctx, paths, from, to, format, output)
 	if err != nil {
 		return fmt.Errorf("failed to generate report: %w", err)
-	}
-
-	err = h.reportWriter.WriteReport(format, output, report)
-	if err != nil {
-		return fmt.Errorf("failed to write report: %w", err)
 	}
 
 	return nil
