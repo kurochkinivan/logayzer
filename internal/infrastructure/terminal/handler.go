@@ -10,9 +10,6 @@ import (
 )
 
 const (
-	percentile    = 0.95
-	topNResources = 10
-
 	ExitCodeUnexpectedErr = 1
 	ExitCodeInvalidInput  = 2
 )
@@ -30,8 +27,6 @@ type ReportGenerator interface {
 		ctx context.Context,
 		paths []string,
 		from, to time.Time,
-		percentile float64,
-		topNResorces int,
 	) (*report.Report, error)
 }
 
@@ -73,7 +68,7 @@ func (h *Handler) AnalyzeWithFlags(
 	output string,
 	from, to time.Time,
 ) error {
-	report, err := h.reportGenerator.GenerateReport(ctx, paths, from, to, percentile, topNResources)
+	report, err := h.reportGenerator.GenerateReport(ctx, paths, from, to)
 	if err != nil {
 		return fmt.Errorf("failed to generate report: %w", err)
 	}

@@ -18,12 +18,12 @@ const (
 
 type ReportTestSuite struct {
 	suite.Suite
-	mockStats *MockStatistics
-	files     []*log_file.LogFile
-	from      time.Time
-	to        time.Time
-	quantile  float64
-	topN      int
+	mockStats              *MockStatistics
+	files                  []*log_file.LogFile
+	from                   time.Time
+	to                     time.Time
+	quantile95             float64
+	topNRequestedResources int
 }
 
 func TestReportSuite(t *testing.T) {
@@ -35,8 +35,8 @@ func (s *ReportTestSuite) SetupTest() {
 	s.files = []*log_file.LogFile{log_file.NewLocal("file1.log"), log_file.NewLocal("file2.log")}
 	s.from = time.Date(2024, 1, 1, 0, 0, 0, 0, time.UTC)
 	s.to = time.Date(2024, 1, 31, 23, 59, 59, 0, time.UTC)
-	s.quantile = 0.95
-	s.topN = 5
+	s.quantile95 = report.Percintile95
+	s.topNRequestedResources = report.TopNRequestedResources
 }
 
 func (s *ReportTestSuite) TestNewReport_Success() {
@@ -64,8 +64,8 @@ func (s *ReportTestSuite) TestNewReport_Success() {
 	}
 	protocols := []string{"HTTP/1.1", "HTTP/2.0"}
 
-	s.mockStats.EXPECT().ResponseSizeQuantile(s.quantile).Return(quantileResult, nil)
-	s.mockStats.EXPECT().TopNRequestedResources(s.topN).Return(topResources, nil)
+	s.mockStats.EXPECT().ResponseSizeQuantile(s.quantile95).Return(quantileResult, nil)
+	s.mockStats.EXPECT().TopNRequestedResources(s.topNRequestedResources).Return(topResources, nil)
 	s.mockStats.EXPECT().TotalRequestsCount().Return(totalRequests)
 	s.mockStats.EXPECT().ResponseSizeAvg().Return(avgSize)
 	s.mockStats.EXPECT().ResponseSizeMax().Return(maxSize)
@@ -74,7 +74,7 @@ func (s *ReportTestSuite) TestNewReport_Success() {
 	s.mockStats.EXPECT().Protocols().Return(protocols)
 
 	// Act
-	result, err := report.NewReport(s.mockStats, s.files, s.from, s.to, s.quantile, s.topN)
+	result, err := report.NewReport(s.mockStats, s.files, s.from, s.to)
 
 	// Assert
 	s.Require().NoError(err)
@@ -111,10 +111,10 @@ func (s *ReportTestSuite) TestNewReport_QuantileError() {
 	// Arrange
 	expectedErr := errors.New("quantile calculation failed")
 
-	s.mockStats.EXPECT().ResponseSizeQuantile(s.quantile).Return(0.0, expectedErr)
+	s.mockStats.EXPECT().ResponseSizeQuantile(s.quantile95).Return(0.0, expectedErr)
 
 	// Act
-	result, err := report.NewReport(s.mockStats, s.files, s.from, s.to, s.quantile, s.topN)
+	result, err := report.NewReport(s.mockStats, s.files, s.from, s.to)
 
 	// Assert
 	s.Require().Error(err)
@@ -128,15 +128,15 @@ func (s *ReportTestSuite) TestNewReport_TopResourcesError() {
 	quantileResult := 1024.0
 	expectedErr := errors.New("resources calculation failed")
 
-	s.mockStats.EXPECT().ResponseSizeQuantile(s.quantile).Return(quantileResult, nil)
-	s.mockStats.EXPECT().TopNRequestedResources(s.topN).Return(nil, expectedErr)
+	s.mockStats.EXPECT().ResponseSizeQuantile(s.quantile95).Return(quantileResult, nil)
+	s.mockStats.EXPECT().TopNRequestedResources(s.topNRequestedResources).Return(nil, expectedErr)
 
 	// Act
-	result, err := report.NewReport(s.mockStats, s.files, s.from, s.to, s.quantile, s.topN)
+	result, err := report.NewReport(s.mockStats, s.files, s.from, s.to)
 
 	// Assert
 	s.Require().Error(err)
-	s.Require().ErrorContains(err, "failed to get top 5 requested resources")
+	s.Require().ErrorContains(err, "failed to get top 10 requested resources")
 	s.Nil(result)
 	s.ErrorIs(err, expectedErr)
 }
@@ -153,8 +153,8 @@ func (s *ReportTestSuite) TestNewReport_EmptyData() {
 	weekdayStats := statistics.WeekdayStat{}
 	protocols := []string{}
 
-	s.mockStats.EXPECT().ResponseSizeQuantile(s.quantile).Return(quantileResult, nil)
-	s.mockStats.EXPECT().TopNRequestedResources(s.topN).Return(topResources, nil)
+	s.mockStats.EXPECT().ResponseSizeQuantile(s.quantile95).Return(quantileResult, nil)
+	s.mockStats.EXPECT().TopNRequestedResources(s.topNRequestedResources).Return(topResources, nil)
 	s.mockStats.EXPECT().TotalRequestsCount().Return(totalRequests)
 	s.mockStats.EXPECT().ResponseSizeAvg().Return(avgSize)
 	s.mockStats.EXPECT().ResponseSizeMax().Return(maxSize)
@@ -163,7 +163,7 @@ func (s *ReportTestSuite) TestNewReport_EmptyData() {
 	s.mockStats.EXPECT().Protocols().Return(protocols)
 
 	// Act
-	result, err := report.NewReport(s.mockStats, emptyFiles, time.Time{}, time.Time{}, s.quantile, s.topN)
+	result, err := report.NewReport(s.mockStats, emptyFiles, time.Time{}, time.Time{})
 	s.Require().NoError(err)
 
 	// Assert
@@ -195,8 +195,8 @@ func (s *ReportTestSuite) TestNewReport_WeekdayPercentageCalculation() {
 	}
 	protocols := []string{}
 
-	s.mockStats.EXPECT().ResponseSizeQuantile(s.quantile).Return(quantileResult, nil)
-	s.mockStats.EXPECT().TopNRequestedResources(s.topN).Return(topResources, nil)
+	s.mockStats.EXPECT().ResponseSizeQuantile(s.quantile95).Return(quantileResult, nil)
+	s.mockStats.EXPECT().TopNRequestedResources(s.topNRequestedResources).Return(topResources, nil)
 	s.mockStats.EXPECT().TotalRequestsCount().Return(totalRequests)
 	s.mockStats.EXPECT().ResponseSizeAvg().Return(avgSize)
 	s.mockStats.EXPECT().ResponseSizeMax().Return(maxSize)
@@ -205,7 +205,7 @@ func (s *ReportTestSuite) TestNewReport_WeekdayPercentageCalculation() {
 	s.mockStats.EXPECT().Protocols().Return(protocols)
 
 	// Act
-	result, err := report.NewReport(s.mockStats, s.files, s.from, s.to, s.quantile, s.topN)
+	result, err := report.NewReport(s.mockStats, s.files, s.from, s.to)
 
 	// Assert
 	s.Require().NoError(err)
@@ -235,8 +235,8 @@ func (s *ReportTestSuite) TestNewReport_SlicesCopied() {
 	codes := []statistics.CodesStat{}
 	weekdayStats := statistics.WeekdayStat{}
 
-	s.mockStats.EXPECT().ResponseSizeQuantile(s.quantile).Return(quantileResult, nil)
-	s.mockStats.EXPECT().TopNRequestedResources(s.topN).Return(topResources, nil)
+	s.mockStats.EXPECT().ResponseSizeQuantile(s.quantile95).Return(quantileResult, nil)
+	s.mockStats.EXPECT().TopNRequestedResources(s.topNRequestedResources).Return(topResources, nil)
 	s.mockStats.EXPECT().TotalRequestsCount().Return(totalRequests)
 	s.mockStats.EXPECT().ResponseSizeAvg().Return(avgSize)
 	s.mockStats.EXPECT().ResponseSizeMax().Return(maxSize)
@@ -245,7 +245,7 @@ func (s *ReportTestSuite) TestNewReport_SlicesCopied() {
 	s.mockStats.EXPECT().Protocols().Return(originalProtocols)
 
 	// Act
-	result, err := report.NewReport(s.mockStats, originalFiles, s.from, s.to, s.quantile, s.topN)
+	result, err := report.NewReport(s.mockStats, originalFiles, s.from, s.to)
 
 	// Assert
 	s.Require().NoError(err)

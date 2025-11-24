@@ -40,8 +40,8 @@ func (_m *MockReportGenerator) EXPECT() *MockReportGenerator_Expecter {
 }
 
 // GenerateReport provides a mock function for the type MockReportGenerator
-func (_mock *MockReportGenerator) GenerateReport(ctx context.Context, paths []string, from time.Time, to time.Time, percentile float64, topNResorces int) (*report.Report, error) {
-	ret := _mock.Called(ctx, paths, from, to, percentile, topNResorces)
+func (_mock *MockReportGenerator) GenerateReport(ctx context.Context, paths []string, from time.Time, to time.Time) (*report.Report, error) {
+	ret := _mock.Called(ctx, paths, from, to)
 
 	if len(ret) == 0 {
 		panic("no return value specified for GenerateReport")
@@ -49,18 +49,18 @@ func (_mock *MockReportGenerator) GenerateReport(ctx context.Context, paths []st
 
 	var r0 *report.Report
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, []string, time.Time, time.Time, float64, int) (*report.Report, error)); ok {
-		return returnFunc(ctx, paths, from, to, percentile, topNResorces)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, []string, time.Time, time.Time) (*report.Report, error)); ok {
+		return returnFunc(ctx, paths, from, to)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, []string, time.Time, time.Time, float64, int) *report.Report); ok {
-		r0 = returnFunc(ctx, paths, from, to, percentile, topNResorces)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, []string, time.Time, time.Time) *report.Report); ok {
+		r0 = returnFunc(ctx, paths, from, to)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(*report.Report)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, []string, time.Time, time.Time, float64, int) error); ok {
-		r1 = returnFunc(ctx, paths, from, to, percentile, topNResorces)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, []string, time.Time, time.Time) error); ok {
+		r1 = returnFunc(ctx, paths, from, to)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -77,13 +77,11 @@ type MockReportGenerator_GenerateReport_Call struct {
 //   - paths []string
 //   - from time.Time
 //   - to time.Time
-//   - percentile float64
-//   - topNResorces int
-func (_e *MockReportGenerator_Expecter) GenerateReport(ctx interface{}, paths interface{}, from interface{}, to interface{}, percentile interface{}, topNResorces interface{}) *MockReportGenerator_GenerateReport_Call {
-	return &MockReportGenerator_GenerateReport_Call{Call: _e.mock.On("GenerateReport", ctx, paths, from, to, percentile, topNResorces)}
+func (_e *MockReportGenerator_Expecter) GenerateReport(ctx interface{}, paths interface{}, from interface{}, to interface{}) *MockReportGenerator_GenerateReport_Call {
+	return &MockReportGenerator_GenerateReport_Call{Call: _e.mock.On("GenerateReport", ctx, paths, from, to)}
 }
 
-func (_c *MockReportGenerator_GenerateReport_Call) Run(run func(ctx context.Context, paths []string, from time.Time, to time.Time, percentile float64, topNResorces int)) *MockReportGenerator_GenerateReport_Call {
+func (_c *MockReportGenerator_GenerateReport_Call) Run(run func(ctx context.Context, paths []string, from time.Time, to time.Time)) *MockReportGenerator_GenerateReport_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -101,21 +99,11 @@ func (_c *MockReportGenerator_GenerateReport_Call) Run(run func(ctx context.Cont
 		if args[3] != nil {
 			arg3 = args[3].(time.Time)
 		}
-		var arg4 float64
-		if args[4] != nil {
-			arg4 = args[4].(float64)
-		}
-		var arg5 int
-		if args[5] != nil {
-			arg5 = args[5].(int)
-		}
 		run(
 			arg0,
 			arg1,
 			arg2,
 			arg3,
-			arg4,
-			arg5,
 		)
 	})
 	return _c
@@ -126,7 +114,7 @@ func (_c *MockReportGenerator_GenerateReport_Call) Return(report1 *report.Report
 	return _c
 }
 
-func (_c *MockReportGenerator_GenerateReport_Call) RunAndReturn(run func(ctx context.Context, paths []string, from time.Time, to time.Time, percentile float64, topNResorces int) (*report.Report, error)) *MockReportGenerator_GenerateReport_Call {
+func (_c *MockReportGenerator_GenerateReport_Call) RunAndReturn(run func(ctx context.Context, paths []string, from time.Time, to time.Time) (*report.Report, error)) *MockReportGenerator_GenerateReport_Call {
 	_c.Call.Return(run)
 	return _c
 }

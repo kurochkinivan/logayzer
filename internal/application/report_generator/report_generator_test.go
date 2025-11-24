@@ -29,7 +29,7 @@ func TestGenerateReport_HappyPath(t *testing.T) {
 	logParser.EXPECT().ParseLogFiles(paths).Return(logFiles, nil)
 
 	generator := report_generator.New(logParser, analyzer)
-	report, err := generator.GenerateReport(t.Context(), paths, from, to, 0.95, 5)
+	report, err := generator.GenerateReport(t.Context(), paths, from, to)
 	require.NoError(t, err)
 	assert.NotNil(t, report)
 }

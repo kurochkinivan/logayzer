@@ -37,8 +37,6 @@ func (u *GenerateReportUseCase) GenerateReport(
 	ctx context.Context,
 	paths []string,
 	from, to time.Time,
-	p95 float64,
-	topN int,
 ) (*report.Report, error) {
 	// 1. Parse files and convert them to []*domain.LogFile
 	logFiles, err := u.logParser.ParseLogFiles(paths...)
@@ -53,7 +51,7 @@ func (u *GenerateReportUseCase) GenerateReport(
 	}
 
 	// 3. Build report based on statistics
-	rep, err := report.NewReport(stats, logFiles, from, to, p95, topN)
+	rep, err := report.NewReport(stats, logFiles, from, to)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create report: %w", err)
 	}

@@ -29,7 +29,7 @@ func TestAnalyzeWithFlags_HappyPath(t *testing.T) {
 
 	// mocks
 	gen := NewMockReportGenerator(t)
-	gen.EXPECT().GenerateReport(ctx, paths, from, to, 0.95, 10).Return(rep, nil)
+	gen.EXPECT().GenerateReport(ctx, paths, from, to).Return(rep, nil)
 
 	wr := NewMockReportWriter(t)
 	wr.EXPECT().WriteReport(format, output, rep).Return(nil)

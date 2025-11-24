@@ -11,6 +11,11 @@ import (
 	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/hw3-logs/internal/domain/statistics"
 )
 
+const (
+	Percintile95           = 0.95
+	TopNRequestedResources = 10
+)
+
 // Report contains aggregated statistics for logs over a time period.
 type Report struct {
 	Files               []string
@@ -67,17 +72,15 @@ func NewReport(
 	stat Statistics,
 	logFiles []*log_file.LogFile,
 	from, to time.Time,
-	quantile float64,
-	topNReqestedResources int,
 ) (*Report, error) {
-	q, err := stat.ResponseSizeQuantile(quantile)
+	q95, err := stat.ResponseSizeQuantile(Percintile95)
 	if err != nil {
-		return nil, fmt.Errorf("failed to get response size quantile %.2f: %w", quantile, err)
+		return nil, fmt.Errorf("failed to get response size quantile %.2f: %w", Percintile95, err)
 	}
 
-	resources, err := stat.TopNRequestedResources(topNReqestedResources)
+	resources, err := stat.TopNRequestedResources(TopNRequestedResources)
 	if err != nil {
-		return nil, fmt.Errorf("failed to get top %d requested resources: %w", topNReqestedResources, err)
+		return nil, fmt.Errorf("failed to get top %d requested resources: %w", TopNRequestedResources, err)
 	}
 
 	fileNames := make([]string, len(logFiles))
@@ -89,7 +92,7 @@ func NewReport(
 	sort.Strings(protocols)
 
 	roundedAvg := math.Round(stat.ResponseSizeAvg()*100) / 100
-	roundedP95 := math.Round(q*100) / 100
+	roundedP95 := math.Round(q95*100) / 100
 
 	return &Report{
 		Files:              fileNames,
@@ -104,7 +107,6 @@ func NewReport(
 		Resources:          mapResourcesToReport(resources),
 		ResponseCodes:      mapCodesToReport(stat.ResponseCodes()),
 		RequestsPerWeekday: mapRequestsPerWeekdayToReport(stat.RequestsPerWeekday(), stat.TotalRequestsCount()),
-
 		UniqueProtocols: append([]string{}, protocols...),
 	}, nil
 }
