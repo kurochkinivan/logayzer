@@ -1,3 +1,5 @@
+// Package sl provides a small helper for consistent error logging
+// using slog attributes.
 package sl
 
 import (

@@ -2,6 +2,7 @@ package statistics
 
 import (
 	"fmt"
+	"maps"
 	"sort"
 
 	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/hw3-logs/internal/domain/entities"
@@ -94,7 +95,9 @@ func (s *Statistics) ResponseCodes() []CodesStat {
 
 // RequestsPerWeekday returns the statistics of requests per weekday.
 func (s *Statistics) RequestsPerWeekday() WeekdayStat {
-	return WeekdayStat(s.requestsPerWeekday)
+	requestsPerWeekday := make(WeekdayStat, len(s.requestsPerWeekday))
+	maps.Copy(requestsPerWeekday, s.requestsPerWeekday)
+	return requestsPerWeekday
 }
 
 // Protocols returns the list of unique request protocols observed in the logs.

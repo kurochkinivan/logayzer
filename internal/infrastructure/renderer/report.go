@@ -41,7 +41,8 @@ type ResponseCodeStats struct {
 }
 
 type RequestsPerWeekdayStats struct {
-	Weekday            string  `json:"weekday"`
+	WeekdayRU          string  `json:"-"`
+	WeekdayEN          string  `json:"weekday"`
 	RequestsCount      int     `json:"totalRequestsCount"`
 	RequestsPercentage float64 `json:"totalRequestsPercentage"`
 }
@@ -130,7 +131,8 @@ func NewLocalReport(src *report.Report) *Report {
 			out := make([]RequestsPerWeekdayStats, 0, len(src.RequestsPerWeekday))
 			for _, stat := range src.RequestsPerWeekday {
 				out = append(out, RequestsPerWeekdayStats{
-					Weekday:            stat.Weekday.String(),
+					WeekdayEN:          stat.Weekday.String(),
+					WeekdayRU:          stat.Weekday.StringRU(),
 					RequestsCount:      stat.RequestsCount,
 					RequestsPercentage: stat.RequestsPercentage,
 				})

@@ -87,10 +87,6 @@ func (u *ResolveLogFilesUseCase) processLocal(log *slog.Logger, path string) ([]
 		return nil, fmt.Errorf("ivalid glob pattern %q: %w", path, err)
 	}
 
-	if len(matches) == 0 {
-		return nil, fmt.Errorf("no files found for the given glob pattern %q", path)
-	}
-
 	for _, match := range matches {
 		log.Debug("Adding local file", slog.String("path", match))
 		logFiles = append(logFiles, log_file.NewLocal(match))

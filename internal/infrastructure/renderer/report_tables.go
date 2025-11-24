@@ -48,7 +48,7 @@ func (r *ReportTables) RequestsPerWeekday(stats []RequestsPerWeekdayStats) [][]s
 	rows := make([][]string, len(stats))
 	for i, s := range stats {
 		rows[i] = []string{
-			s.Weekday,                                          // weekday name
+			s.WeekdayRU,                                          // weekday name
 			strconv.Itoa(s.RequestsCount),                      // request count
 			strconv.FormatFloat(s.RequestsPercentage, 'f', precision, 32), // percentage
 		}

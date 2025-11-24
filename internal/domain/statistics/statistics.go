@@ -15,10 +15,10 @@ const (
 type Statistics struct {
 	totalReqCount int
 	respSizeStats
-	resourcesRequestCount
-	respCodesCount
-	requestsPerWeekday
-	protocols *set.Set[string]
+	resourcesRequestCount map[string]int
+	respCodesCount        map[int]int
+	requestsPerWeekday    map[entities.Weekday]int
+	protocols             *set.Set[string]
 }
 
 type respSizeStats struct {
@@ -26,12 +26,6 @@ type respSizeStats struct {
 	avgrespSize float64
 	maxrespSize int
 }
-
-type resourcesRequestCount map[string]int
-
-type respCodesCount map[int]int
-
-type requestsPerWeekday map[entities.Weekday]int
 
 // New creates a new Statistics instance with all counters and sketches initialized.
 // Returns an error if the underlying DDSketch cannot be created.
