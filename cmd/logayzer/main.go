@@ -4,6 +4,7 @@ import (
 	"context"
 	"log/slog"
 	"os"
+	"strings"
 
 	_ "embed"
 
@@ -13,16 +14,19 @@ import (
 	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/hw3-logs/internal/infrastructure/log_files_resolver"
 	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/hw3-logs/internal/infrastructure/renderer"
 	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/hw3-logs/internal/infrastructure/terminal"
-	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/hw3-logs/internal/lib/sl"
+	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/hw3-logs/pkg/sl"
 )
 
-var (
-	version = "dev"
-	env     = "dev" // dev or prod
+var version = "dev"
+
+const (
+	defaultLogLevel = slog.LevelInfo
+	logLevelEnvVar  = "LOG_LEVEL"
 )
 
 func main() {
-	log := setUpLogger(env)
+	logLevel := os.Getenv(logLevelEnvVar)
+	log := setupLogger(logLevel)
 	log.Info("Initializing application", slog.String("version", version))
 
 	renderer := renderer.New()
@@ -46,23 +50,25 @@ func main() {
 	}
 }
 
-func setUpLogger(env string) *slog.Logger {
-	var log *slog.Logger
+func setupLogger(logLevel string) *slog.Logger {
+	level := parseLogLevel(logLevel)
 
-	switch env {
-	case "dev":
-		log = slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{
-			Level: slog.LevelDebug,
-		}))
-	case "prod":
-		log = slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{
-			Level: slog.LevelInfo,
-		}))
+	return slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{
+		Level: level,
+	}))
+}
+
+func parseLogLevel(logLevel string) slog.Level {
+	switch strings.ToUpper(logLevel) {
+	case "DEBUG":
+		return slog.LevelDebug
+	case "INFO":
+		return slog.LevelInfo
+	case "WARN":
+		return slog.LevelWarn
+	case "ERROR":
+		return slog.LevelError
 	default:
-		log = slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{
-			Level: slog.LevelDebug,
-		}))
+		return defaultLogLevel
 	}
-
-	return log
 }

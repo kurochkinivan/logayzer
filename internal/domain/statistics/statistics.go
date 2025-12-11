@@ -5,7 +5,7 @@ import (
 
 	"github.com/DataDog/sketches-go/ddsketch"
 	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/hw3-logs/internal/domain/entities"
-	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/hw3-logs/internal/lib/set"
+	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/hw3-logs/pkg/set"
 )
 
 const (

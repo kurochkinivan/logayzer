@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"io"
 
-	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/hw3-logs/internal/lib/adoc"
+	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/hw3-logs/pkg/adoc"
 )
 
 type AdocWriter struct {

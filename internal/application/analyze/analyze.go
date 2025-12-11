@@ -12,7 +12,7 @@ import (
 	"github.com/satyrius/gonx"
 	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/hw3-logs/internal/domain/log_file"
 	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/hw3-logs/internal/domain/statistics"
-	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/hw3-logs/internal/lib/sl"
+	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/hw3-logs/pkg/sl"
 	"golang.org/x/sync/errgroup"
 )
 

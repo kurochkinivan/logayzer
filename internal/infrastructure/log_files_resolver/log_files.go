@@ -8,8 +8,8 @@ import (
 	"path/filepath"
 
 	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/hw3-logs/internal/domain/log_file"
-	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/hw3-logs/internal/lib/set"
-	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/hw3-logs/internal/lib/sl"
+	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/hw3-logs/pkg/set"
+	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/hw3-logs/pkg/sl"
 )
 
 // LogFilesResolver handles resolution of local and remote log files.
