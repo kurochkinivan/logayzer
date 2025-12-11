@@ -12,10 +12,6 @@ import (
 	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/hw3-logs/internal/domain/log_file"
 )
 
-const (
-	epsilon = 1e-2
-)
-
 type AnalyzeTestSuite struct {
 	suite.Suite
 	analyzer *analyze.LogsUseCase
@@ -66,12 +62,12 @@ func (s *AnalyzeTestSuite) TestAnalyze_HappyPath() {
 	s.Require().NotNil(stat)
 
 	s.Equal(len(tmpContent), stat.TotalRequestsCount())
-	s.InEpsilon((120+780+953)/(float64(len(tmpContent))), stat.ResponseSizeAvg(), epsilon)
+	s.InEpsilon((120+780+953)/(float64(len(tmpContent))), stat.ResponseSizeAvg(), 1e-2)
 	s.Equal(953, stat.ResponseSizeMax())
 
 	quantile, err := stat.ResponseSizeQuantile(0.95)
 	s.Require().NoError(err)
-	s.InEpsilon(780, quantile, epsilon)
+	s.InEpsilon(780, quantile, 1e-2)
 
 	topResources, err := stat.TopNRequestedResources(10)
 	s.Require().NoError(err)

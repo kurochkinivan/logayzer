@@ -4,7 +4,9 @@ import (
 	"context"
 	"log/slog"
 	"os"
+	"os/signal"
 	"strings"
+	"syscall"
 
 	_ "embed"
 
@@ -43,8 +45,11 @@ func main() {
 	}
 	reportGeneratorUseCase := report_generator.New(logFilesResolverUseCase, analyzeUseCase, renderer)
 
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, os.Interrupt)
+	defer stop()
+
 	h := terminal.New(reportGeneratorUseCase, version)
-	if err := h.Run(context.Background(), os.Args); err != nil {
+	if err := h.Run(ctx, os.Args); err != nil {
 		log.Error("Terminal handler failed", sl.Err(err))
 		return
 	}
