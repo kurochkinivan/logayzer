@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/urfave/cli/v3"
+	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/hw3-logs/internal/domain/entities"
 )
 
 const (
@@ -15,19 +16,30 @@ const (
 
 // Handler processes CLI commands for generating and writing reports.
 type Handler struct {
-	reportGenerator ReportGenerator
-	version         string
+	logFilesResolver LogFilesResolver
+	reportGenerator  ReportGenerator
+	version          string
 }
 
 // ReportGenerator defines the interface for generating a report from log files.
 type ReportGenerator interface {
-	GenerateReport(ctx context.Context, paths []string, from, to time.Time, format, output string) error
+	GenerateReport(
+		ctx context.Context,
+		logSources []*entities.LogSource,
+		from, to time.Time,
+		format, output string,
+	) error
 }
 
-func New(reportGenerator ReportGenerator, version string) *Handler {
+type LogFilesResolver interface {
+	ResolveLogFiles(paths ...string) ([]*entities.LogSource, error)
+}
+
+func New(logFilesResolver LogFilesResolver, reportGenerator ReportGenerator, version string) *Handler {
 	return &Handler{
-		reportGenerator: reportGenerator,
-		version:         version,
+		logFilesResolver: logFilesResolver,
+		reportGenerator:  reportGenerator,
+		version:          version,
 	}
 }
 
@@ -56,7 +68,12 @@ func (h *Handler) AnalyzeWithFlags(
 	output string,
 	from, to time.Time,
 ) error {
-	err := h.reportGenerator.GenerateReport(ctx, paths, from, to, format, output)
+	logSources, err := h.logFilesResolver.ResolveLogFiles(paths...)
+	if err != nil {
+		return fmt.Errorf("failed to parse log files: %w", err)
+	}
+
+	err = h.reportGenerator.GenerateReport(ctx, logSources, from, to, format, output)
 	if err != nil {
 		return fmt.Errorf("failed to generate report: %w", err)
 	}

@@ -1,4 +1,4 @@
-package analyze
+package nginx
 
 import (
 	"fmt"
@@ -11,7 +11,7 @@ import (
 )
 
 // mapGonxEntryToLogEntry converts a gonx.Entry into a domain LogEntry.
-func (a *LogsUseCase) mapGonxEntryToLogEntry(entry *gonx.Entry) (*entities.LogEntry, error) {
+func (r *LogReader) mapGonxEntryToLogEntry(entry *gonx.Entry) (*entities.LogEntry, error) {
 	remoteAddr, err := entry.Field("remote_addr")
 	if err != nil {
 		return nil, fmt.Errorf("failed to get remote_addr: %w", err)
@@ -26,7 +26,7 @@ func (a *LogsUseCase) mapGonxEntryToLogEntry(entry *gonx.Entry) (*entities.LogEn
 	if err != nil {
 		return nil, fmt.Errorf("failed to get request: %w", err)
 	}
-	request, err := a.parseRequest(requestStr)
+	request, err := r.parseRequest(requestStr)
 	if err != nil {
 		return nil, err
 	}
@@ -63,7 +63,7 @@ func (a *LogsUseCase) mapGonxEntryToLogEntry(entry *gonx.Entry) (*entities.LogEn
 	if err != nil {
 		return nil, fmt.Errorf("failed to get time_local: %w", err)
 	}
-	logTime, err := time.Parse(a.nginxTimeLayout, timeLocalStr)
+	logTime, err := time.Parse(r.nginxTimeLayout, timeLocalStr)
 	if err != nil {
 		return nil, fmt.Errorf("failed to parse time_local: %w", err)
 	}
@@ -81,7 +81,7 @@ func (a *LogsUseCase) mapGonxEntryToLogEntry(entry *gonx.Entry) (*entities.LogEn
 }
 
 // parseRequest splits the request string into method, resource, and protocol.
-func (a *LogsUseCase) parseRequest(req string) (entities.Request, error) {
+func (r *LogReader) parseRequest(req string) (entities.Request, error) {
 	req = strings.TrimSpace(req)
 	parts := strings.Split(req, " ")
 	if len(parts) != 3 {

@@ -7,7 +7,6 @@ import (
 
 	"github.com/stretchr/testify/suite"
 	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/hw3-logs/internal/domain/entities"
-	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/hw3-logs/internal/domain/log_file"
 	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/hw3-logs/internal/domain/report"
 	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/hw3-logs/internal/domain/statistics"
 )
@@ -19,7 +18,7 @@ const (
 type ReportTestSuite struct {
 	suite.Suite
 	mockStats              *MockStatistics
-	files                  []*log_file.LogFile
+	files                  []*entities.LogSource
 	from                   time.Time
 	to                     time.Time
 	quantile95             float64
@@ -32,7 +31,7 @@ func TestReportSuite(t *testing.T) {
 
 func (s *ReportTestSuite) SetupTest() {
 	s.mockStats = NewMockStatistics(s.T())
-	s.files = []*log_file.LogFile{log_file.NewLocal("file1.log"), log_file.NewLocal("file2.log")}
+	s.files = []*entities.LogSource{entities.NewLocal("file1.log"), entities.NewLocal("file2.log")}
 	s.from = time.Date(2024, 1, 1, 0, 0, 0, 0, time.UTC)
 	s.to = time.Date(2024, 1, 31, 23, 59, 59, 0, time.UTC)
 	s.quantile95 = report.Percintile95
@@ -143,7 +142,7 @@ func (s *ReportTestSuite) TestNewReport_TopResourcesError() {
 
 func (s *ReportTestSuite) TestNewReport_EmptyData() {
 	// Arrange
-	emptyFiles := []*log_file.LogFile{}
+	emptyFiles := []*entities.LogSource{}
 	quantileResult := 0.0
 	topResources := []statistics.ResourceStat{}
 	totalRequests := 0
@@ -225,7 +224,7 @@ func (s *ReportTestSuite) TestNewReport_WeekdayPercentageCalculation() {
 
 func (s *ReportTestSuite) TestNewReport_SlicesCopied() {
 	// Arrange
-	originalFiles := []*log_file.LogFile{log_file.NewLocal("file1.log"), log_file.NewLocal("file2.log")}
+	originalFiles := []*entities.LogSource{entities.NewLocal("file1.log"), entities.NewLocal("file2.log")}
 	originalProtocols := []string{"HTTP/1.1", "HTTP/2.0"}
 	quantileResult := 100.0
 	topResources := []statistics.ResourceStat{}

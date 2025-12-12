@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
+	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/hw3-logs/internal/domain/entities"
 	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/hw3-logs/internal/infrastructure/terminal"
 )
 
@@ -23,11 +24,18 @@ func TestAnalyzeWithFlags_HappyPath(t *testing.T) {
 	from := time.Now().Add(-time.Hour)
 	to := time.Now()
 
-	// mocks
-	gen := NewMockReportGenerator(t)
-	gen.EXPECT().GenerateReport(ctx, paths, from, to, format, output).Return(nil)
+	logSources := []*entities.LogSource{
+		entities.NewLocal("a.log"),
+	}
 
-	h := terminal.New(gen, version)
+	// mocks
+	resolver := NewMockLogFilesResolver(t)
+	resolver.EXPECT().ResolveLogFiles(paths).Return(logSources, nil)
+
+	gen := NewMockReportGenerator(t)
+	gen.EXPECT().GenerateReport(ctx, logSources, from, to, format, output).Return(nil)
+
+	h := terminal.New(resolver, gen, version)
 
 	err := h.AnalyzeWithFlags(ctx, paths, format, output, from, to)
 	require.NoError(t, err)

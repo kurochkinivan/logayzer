@@ -13,7 +13,7 @@ import (
 func TestValidateFromAndToFlags(t *testing.T) {
 	t.Parallel()
 
-	h := New(nil, "1.0")
+	h := New(nil, nil, "1.0")
 
 	now := time.Now()
 	before := now.Add(-time.Hour)
@@ -49,7 +49,7 @@ func TestValidateFromAndToFlags(t *testing.T) {
 func TestValidateFormatOutputFlags(t *testing.T) {
 	t.Parallel()
 
-	h := New(nil, "v")
+	h := New(nil, nil, "v")
 
 	tests := []struct {
 		name    string
@@ -83,7 +83,7 @@ func TestValidateFormatOutputFlags(t *testing.T) {
 func TestValidateFormat(t *testing.T) {
 	t.Parallel()
 
-	h := New(nil, "v")
+	h := New(nil, nil, "v")
 
 	tests := []struct {
 		name    string
@@ -115,7 +115,7 @@ func TestValidateFormat(t *testing.T) {
 func TestValidateOutput(t *testing.T) {
 	t.Parallel()
 
-	h := New(nil, "v")
+	h := New(nil, nil, "v")
 	tempDir := t.TempDir()
 
 	tmpExistingFile, err := os.CreateTemp(tempDir, "exist-*.md")
@@ -175,7 +175,7 @@ func TestValidateOutput(t *testing.T) {
 
 func TestValidatePath(t *testing.T) {
 	t.Parallel()
-	h := New(nil, "v")
+	h := New(nil, nil, "v")
 
 	// Создаём временную директорию для локальных файлов
 	tempDir := t.TempDir()

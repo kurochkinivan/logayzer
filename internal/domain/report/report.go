@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/hw3-logs/internal/domain/entities"
-	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/hw3-logs/internal/domain/log_file"
 	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/hw3-logs/internal/domain/statistics"
 )
 
@@ -70,7 +69,7 @@ type Statistics interface {
 // Returns an error if fetching the response size quantile or top N resources fails.
 func NewReport(
 	stat Statistics,
-	logFiles []*log_file.LogFile,
+	logFiles []*entities.LogSource,
 	from, to time.Time,
 ) (*Report, error) {
 	q95, err := stat.ResponseSizeQuantile(Percintile95)

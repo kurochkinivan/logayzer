@@ -7,37 +7,37 @@ import (
 	"net/url"
 	"path/filepath"
 
-	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/hw3-logs/internal/domain/log_file"
+	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/hw3-logs/internal/domain/entities"
 	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/hw3-logs/pkg/set"
 	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/hw3-logs/pkg/sl"
 )
 
-// LogFilesResolver handles resolution of local and remote log files.
-type LogFilesResolver struct {
+// Resolver handles resolution of local and remote log files.
+type Resolver struct {
 	log *slog.Logger
 }
 
-// New creates a new instance of LogFilesResolver.
-func New(log *slog.Logger) *LogFilesResolver {
-	return &LogFilesResolver{
+// New creates a new instance of Resolver.
+func New(log *slog.Logger) *Resolver {
+	return &Resolver{
 		log: log,
 	}
 }
 
-// ParseLogFiles parses a list of paths into LogFile objects, handling both local and remote files.
-func (u *LogFilesResolver) ParseLogFiles(paths ...string) ([]*log_file.LogFile, error) {
-	u.log.Info("parsing log files", slog.Any("paths", paths))
+// ResolveLogFiles resolves a list of paths into LogSource objects, handling both local and remote files.
+func (r *Resolver) ResolveLogFiles(paths ...string) ([]*entities.LogSource, error) {
+	r.log.Info("parsing log files", slog.Any("paths", paths))
 
-	var logFiles []*log_file.LogFile
+	var logFiles []*entities.LogSource
 	logFilesSet := set.New[string](0)
 
 	for _, path := range paths {
-		log := u.log.With(slog.String("path", path))
+		log := r.log.With(slog.String("path", path))
 
 		// Handle remote files
-		if u.isRemote(path) {
+		if r.isRemote(path) {
 			log.Debug("Detected remote file")
-			logFile, err := u.processRemote(log, path)
+			logFile, err := r.processRemote(log, path)
 			if err != nil {
 				return nil, fmt.Errorf("failed to process remote file: %w", err)
 			}
@@ -55,7 +55,7 @@ func (u *LogFilesResolver) ParseLogFiles(paths ...string) ([]*log_file.LogFile, 
 
 		// Handle local files or glob patterns
 		log.Debug("Detected local file or glob")
-		localFiles, err := u.processLocal(log, path)
+		localFiles, err := r.processLocal(log, path)
 		if err != nil {
 			log.Error("Failed to process local files", sl.Err(err))
 			return nil, fmt.Errorf("failed to process local files: %w", err)
@@ -73,14 +73,14 @@ func (u *LogFilesResolver) ParseLogFiles(paths ...string) ([]*log_file.LogFile, 
 		}
 	}
 
-	u.log.Info("Finished parsing all log files", slog.Int("total_files", len(logFiles)))
+	r.log.Info("Finished parsing all log files", slog.Int("total_files", len(logFiles)))
 
 	return logFiles, nil
 }
 
-// processLocal resolves local files using glob patterns and returns LogFile objects.
-func (u *LogFilesResolver) processLocal(log *slog.Logger, path string) ([]*log_file.LogFile, error) {
-	var logFiles []*log_file.LogFile
+// processLocal resolves local files using glob patterns and returns LogSource objects.
+func (r *Resolver) processLocal(log *slog.Logger, path string) ([]*entities.LogSource, error) {
+	var logFiles []*entities.LogSource
 
 	matches, err := filepath.Glob(path)
 	if err != nil {
@@ -93,14 +93,14 @@ func (u *LogFilesResolver) processLocal(log *slog.Logger, path string) ([]*log_f
 
 	for _, match := range matches {
 		log.Debug("Adding local file", slog.String("path", match))
-		logFiles = append(logFiles, log_file.NewLocal(match))
+		logFiles = append(logFiles, entities.NewLocal(match))
 	}
 
 	return logFiles, nil
 }
 
-// processRemote checks if a remote file exists and returns a LogFile object.
-func (u *LogFilesResolver) processRemote(log *slog.Logger, path string) (*log_file.LogFile, error) {
+// processRemote checks if a remote file exists and returns a LogSource object.
+func (r *Resolver) processRemote(log *slog.Logger, path string) (*entities.LogSource, error) {
 	log.Debug("Processing remote file")
 
 	resp, err := http.Head(path)
@@ -114,11 +114,11 @@ func (u *LogFilesResolver) processRemote(log *slog.Logger, path string) (*log_fi
 	}
 
 	log.Debug("Remote file exists")
-	return log_file.NewRemote(path), nil
+	return entities.NewRemote(path), nil
 }
 
 // isRemote determines if a path is a remote URL.
-func (u *LogFilesResolver) isRemote(path string) bool {
+func (r *Resolver) isRemote(path string) bool {
 	parsedURL, err := url.Parse(path)
 	if err != nil {
 		return false

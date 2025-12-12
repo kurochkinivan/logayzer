@@ -5,19 +5,14 @@ import (
 	"fmt"
 	"time"
 
-	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/hw3-logs/internal/domain/log_file"
+	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/hw3-logs/internal/domain/entities"
 	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/hw3-logs/internal/domain/report"
 	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/hw3-logs/internal/domain/statistics"
 )
 
-// LogParser defines the interface for parsing log files into LogFile objects.
-type LogParser interface {
-	ParseLogFiles(paths ...string) ([]*log_file.LogFile, error)
-}
-
-// Analyzer defines the interface for analyzing log files into statistics.
+// Analyzer defines the interface for analyzing log sources into statistics.
 type Analyzer interface {
-	Analyze(ctx context.Context, from, to time.Time, logFiles ...*log_file.LogFile) (*statistics.Statistics, error)
+	Analyze(ctx context.Context, from, to time.Time, logSource ...*entities.LogSource) (*statistics.Statistics, error)
 }
 
 // ReportWriter defines the interface for writing a generated report in a specific format.
@@ -26,14 +21,12 @@ type ReportWriter interface {
 }
 
 type GenerateReportUseCase struct {
-	logParser    LogParser
 	analyzer     Analyzer
 	reportWriter ReportWriter
 }
 
-func New(logParser LogParser, analyzer Analyzer, reportWriter ReportWriter) *GenerateReportUseCase {
+func New(analyzer Analyzer, reportWriter ReportWriter) *GenerateReportUseCase {
 	return &GenerateReportUseCase{
-		logParser:    logParser,
 		analyzer:     analyzer,
 		reportWriter: reportWriter,
 	}
@@ -42,29 +35,23 @@ func New(logParser LogParser, analyzer Analyzer, reportWriter ReportWriter) *Gen
 // GenerateReport parses log files, analyzes them, and returns a report.
 func (u *GenerateReportUseCase) GenerateReport(
 	ctx context.Context,
-	paths []string,
+	logSources []*entities.LogSource,
 	from, to time.Time,
 	format, output string,
 ) error {
-	// 1. Parse files and convert them to []*domain.LogFile
-	logFiles, err := u.logParser.ParseLogFiles(paths...)
-	if err != nil {
-		return fmt.Errorf("failed to parse log files: %w", err)
-	}
-
-	// 2. Analyze files
-	stats, err := u.analyzer.Analyze(ctx, from, to, logFiles...)
+	// 1. Analyze files
+	stats, err := u.analyzer.Analyze(ctx, from, to, logSources...)
 	if err != nil {
 		return fmt.Errorf("failed to analyze files: %w", err)
 	}
 
-	// 3. Build report based on statistics
-	report, err := report.NewReport(stats, logFiles, from, to)
+	// 2. Build report based on statistics
+	report, err := report.NewReport(stats, logSources, from, to)
 	if err != nil {
 		return fmt.Errorf("failed to create report: %w", err)
 	}
 
-	// 4. Write generated report to the output path using format
+	// 3. Write generated report to the output path using format
 	err = u.reportWriter.WriteReport(format, output, report)
 	if err != nil {
 		return fmt.Errorf("failed to write report: %w", err)

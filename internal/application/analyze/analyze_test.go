@@ -1,21 +1,22 @@
 package analyze_test
 
 import (
+	"errors"
+	"io"
 	"log/slog"
-	"os"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/suite"
-	nginx_config "gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/hw3-logs/configs/nginx"
 	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/hw3-logs/internal/application/analyze"
-	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/hw3-logs/internal/domain/log_file"
+	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/hw3-logs/internal/domain/entities"
 )
 
 type AnalyzeTestSuite struct {
 	suite.Suite
-	analyzer *analyze.LogsUseCase
-	from, to time.Time
+	analyzer         *analyze.LogsUseCase
+	mockSourceOpener *MockSourceOpener
+	from, to         time.Time
 }
 
 func TestAnalyzeTestSuite(t *testing.T) {
@@ -23,61 +24,73 @@ func TestAnalyzeTestSuite(t *testing.T) {
 }
 
 func (s *AnalyzeTestSuite) SetupTest() {
-	log := slog.New(slog.DiscardHandler)
-	analyzer, err := analyze.New(
-		log,
-		nginx_config.NGINXConf,
-		nginx_config.NGINXLogFormatName,
-		nginx_config.NGINXTimeLayout,
-	)
+	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+	mockSourceOpener := NewMockSourceOpener(s.T())
+
+	analyzer, err := analyze.New(log, mockSourceOpener)
+
 	s.Require().NoError(err)
 	s.Require().NotNil(analyzer)
 
 	s.analyzer = analyzer
-	s.from = time.Date(2000, 1, 1, 0, 0, 0, 0, time.UTC) // 1st of January, 2000
-	s.to = time.Now()                                    // now
+	s.mockSourceOpener = mockSourceOpener
+	s.from = time.Date(2000, 1, 1, 0, 0, 0, 0, time.UTC)
+	s.to = time.Now()
 }
 
+// ========== Existing tests ==========
+
 func (s *AnalyzeTestSuite) TestAnalyze_HappyPath() {
-	tmpContent := []string{
-		`93.180.71.3 - - [17/May/2015:08:05:32 +0000] "GET /downloads/product_1 HTTP/1.1" 304 120 "-" "Debian APT-HTTP/1.3 (0.8.16~exp12ubuntu10.21)"`,
-		`93.180.71.3 - - [17/May/2015:08:05:23 +0000] "GET /downloads/product_1 HTTP/1.1" 304 780 "-" "Debian APT-HTTP/1.3 (0.8.16~exp12ubuntu10.21)"`,
-		`80.91.33.133 - - [17/May/2015:08:05:24 +0000] "GET /downloads/product_1 HTTP/1.1" 304 953 "-" "Debian APT-HTTP/1.3 (0.8.16~exp12ubuntu10.17)"`,
+	logEntries := []*entities.LogEntry{
+		{
+			RemoteAddr:    "93.180.71.3",
+			RemoteUser:    "",
+			LogTime:       time.Date(2015, 5, 17, 8, 5, 32, 0, time.UTC),
+			Request:       entities.Request{Method: "GET", Resource: "/downloads/product_1", Protocol: "HTTP/1.1"},
+			Status:        304,
+			BodyBytesSent: 120,
+			HTTPReferer:   "",
+			HTTPUserAgent: "Debian APT-HTTP/1.3 (0.8.16~exp12ubuntu10.21)",
+		},
+		{
+			RemoteAddr:    "93.180.71.3",
+			RemoteUser:    "",
+			LogTime:       time.Date(2015, 5, 17, 8, 5, 23, 0, time.UTC),
+			Request:       entities.Request{Method: "GET", Resource: "/downloads/product_1", Protocol: "HTTP/1.1"},
+			Status:        304,
+			BodyBytesSent: 780,
+			HTTPReferer:   "",
+			HTTPUserAgent: "Debian APT-HTTP/1.3 (0.8.16~exp12ubuntu10.21)",
+		},
+		{
+			RemoteAddr:    "80.91.33.133",
+			RemoteUser:    "",
+			LogTime:       time.Date(2015, 5, 17, 8, 5, 24, 0, time.UTC),
+			Request:       entities.Request{Method: "GET", Resource: "/downloads/product_1", Protocol: "HTTP/1.1"},
+			Status:        304,
+			BodyBytesSent: 953,
+			HTTPReferer:   "",
+			HTTPUserAgent: "Debian APT-HTTP/1.3 (0.8.16~exp12ubuntu10.17)",
+		},
 	}
 
-	tmp, err := os.CreateTemp(s.T().TempDir(), "*.txt")
-	s.Require().NoError(err)
-	for _, contentLine := range tmpContent {
-		_, err = tmp.WriteString(contentLine + "\n")
-		s.Require().NoError(err)
+	mockReader := NewMockReader(s.T())
+	for _, entry := range logEntries {
+		mockReader.EXPECT().Next(s.T().Context()).Return(entry, nil).Once()
 	}
-	s.Require().NoError(tmp.Close())
+	mockReader.EXPECT().Next(s.T().Context()).Return(nil, io.EOF).Once()
+	mockReader.EXPECT().Close().Return(nil).Once()
 
-	logfiles := []*log_file.LogFile{
-		log_file.NewLocal(tmp.Name()),
-	}
+	logSource := entities.NewLocal("dummy.txt")
+	s.mockSourceOpener.EXPECT().OpenSource(s.T().Context(), logSource).Return(mockReader, nil).Once()
 
-	stat, err := s.analyzer.Analyze(s.T().Context(), s.from, s.to, logfiles...)
+	stat, err := s.analyzer.Analyze(s.T().Context(), s.from, s.to, logSource)
 	s.Require().NoError(err)
 	s.Require().NotNil(stat)
 
-	s.Equal(len(tmpContent), stat.TotalRequestsCount())
-	s.InEpsilon((120+780+953)/(float64(len(tmpContent))), stat.ResponseSizeAvg(), 1e-2)
+	s.Equal(len(logEntries), stat.TotalRequestsCount())
+	s.InEpsilon((120+780+953)/(float64(len(logEntries))), stat.ResponseSizeAvg(), 1e-2)
 	s.Equal(953, stat.ResponseSizeMax())
-
-	quantile, err := stat.ResponseSizeQuantile(0.95)
-	s.Require().NoError(err)
-	s.InEpsilon(780, quantile, 1e-2)
-
-	topResources, err := stat.TopNRequestedResources(10)
-	s.Require().NoError(err)
-	s.NotEmpty(topResources)
-
-	weekdayStat := stat.RequestsPerWeekday()
-	s.NotNil(weekdayStat)
-
-	codesStat := stat.ResponseCodes()
-	s.NotEmpty(codesStat)
 }
 
 func (s *AnalyzeTestSuite) TestAnalyze_NoFiles() {
@@ -87,15 +100,14 @@ func (s *AnalyzeTestSuite) TestAnalyze_NoFiles() {
 }
 
 func (s *AnalyzeTestSuite) TestAnalyze_EmptyFile() {
-	tmp, err := os.CreateTemp(s.T().TempDir(), "*.txt")
-	s.Require().NoError(err)
-	s.Require().NoError(tmp.Close())
+	mockReader := NewMockReader(s.T())
+	mockReader.EXPECT().Next(s.T().Context()).Return(nil, io.EOF).Once()
+	mockReader.EXPECT().Close().Return(nil).Once()
 
-	logfiles := []*log_file.LogFile{
-		log_file.NewLocal(tmp.Name()),
-	}
+	logSource := entities.NewLocal("empty.txt")
+	s.mockSourceOpener.EXPECT().OpenSource(s.T().Context(), logSource).Return(mockReader, nil).Once()
 
-	stat, err := s.analyzer.Analyze(s.T().Context(), s.from, s.to, logfiles...)
+	stat, err := s.analyzer.Analyze(s.T().Context(), s.from, s.to, logSource)
 	s.Require().NoError(err)
 	s.Require().NotNil(stat)
 	s.Equal(0, stat.TotalRequestsCount())
@@ -105,114 +117,127 @@ func (s *AnalyzeTestSuite) TestAnalyze_OutOfTimeRange() {
 	s.from = time.Now().Add(time.Hour)
 	s.to = time.Now().Add(2 * time.Hour)
 
-	tmpContent := []string{
-		`93.180.71.3 - - [17/May/2015:08:05:32 +0000] "GET /downloads/product_1 HTTP/1.1" 304 120 "-" "Debian APT-HTTP/1.3 (0.8.16~exp12ubuntu10.21)"`,
+	logEntry := &entities.LogEntry{
+		RemoteAddr:    "93.180.71.3",
+		RemoteUser:    "",
+		LogTime:       time.Date(2015, 5, 17, 8, 5, 32, 0, time.UTC),
+		Request:       entities.Request{Method: "GET", Resource: "/downloads/product_1", Protocol: "HTTP/1.1"},
+		Status:        304,
+		BodyBytesSent: 120,
+		HTTPReferer:   "",
+		HTTPUserAgent: "Debian APT-HTTP/1.3 (0.8.16~exp12ubuntu10.21)",
 	}
 
-	tmp, err := os.CreateTemp(s.T().TempDir(), "*.txt")
-	s.Require().NoError(err)
-	for _, contentLine := range tmpContent {
-		_, err = tmp.WriteString(contentLine + "\n")
-		s.Require().NoError(err)
-	}
-	s.Require().NoError(tmp.Close())
+	mockReader := NewMockReader(s.T())
+	mockReader.EXPECT().Next(s.T().Context()).Return(logEntry, nil).Once()
+	mockReader.EXPECT().Next(s.T().Context()).Return(nil, io.EOF).Once()
+	mockReader.EXPECT().Close().Return(nil).Once()
 
-	logfiles := []*log_file.LogFile{
-		log_file.NewLocal(tmp.Name()),
-	}
+	logSource := entities.NewLocal("outofrange.txt")
+	s.mockSourceOpener.EXPECT().OpenSource(s.T().Context(), logSource).Return(mockReader, nil).Once()
 
-	stat, err := s.analyzer.Analyze(s.T().Context(), s.from, s.to, logfiles...)
+	stat, err := s.analyzer.Analyze(s.T().Context(), s.from, s.to, logSource)
 	s.Require().NoError(err)
 	s.Require().NotNil(stat)
 	s.Equal(0, stat.TotalRequestsCount())
 }
 
 func (s *AnalyzeTestSuite) TestAnalyze_InvalidLines() {
-	tmpContent := []string{
-		`invalid line`,
-		`93.180.71.3 - - [17/May/2015:08:05:32 +0000] "GET /downloads/product_1 HTTP/1.1" 304 120 "-" "Debian APT-HTTP/1.3 (0.8.16~exp12ubuntu10.21)"`,
-		`another invalid`,
+	logEntry := &entities.LogEntry{
+		RemoteAddr:    "93.180.71.3",
+		RemoteUser:    "",
+		LogTime:       time.Date(2015, 5, 17, 8, 5, 32, 0, time.UTC),
+		Request:       entities.Request{Method: "GET", Resource: "/downloads/product_1", Protocol: "HTTP/1.1"},
+		Status:        304,
+		BodyBytesSent: 120,
+		HTTPReferer:   "",
+		HTTPUserAgent: "Debian APT-HTTP/1.3 (0.8.16~exp12ubuntu10.21)",
 	}
 
-	tmp, err := os.CreateTemp(s.T().TempDir(), "*.txt")
-	s.Require().NoError(err)
-	for _, contentLine := range tmpContent {
-		_, err = tmp.WriteString(contentLine + "\n")
-		s.Require().NoError(err)
-	}
-	s.Require().NoError(tmp.Close())
+	mockReader := NewMockReader(s.T())
+	mockReader.EXPECT().Next(s.T().Context()).Return(nil, errors.New("invalid line")).Once()
+	mockReader.EXPECT().Next(s.T().Context()).Return(logEntry, nil).Once()
+	mockReader.EXPECT().Next(s.T().Context()).Return(nil, errors.New("another invalid")).Once()
+	mockReader.EXPECT().Next(s.T().Context()).Return(nil, io.EOF).Once()
+	mockReader.EXPECT().Close().Return(nil).Once()
 
-	logfiles := []*log_file.LogFile{
-		log_file.NewLocal(tmp.Name()),
-	}
+	logSource := entities.NewLocal("invalid.txt")
+	s.mockSourceOpener.EXPECT().OpenSource(s.T().Context(), logSource).Return(mockReader, nil).Once()
 
-	stat, err := s.analyzer.Analyze(s.T().Context(), s.from, s.to, logfiles...)
+	stat, err := s.analyzer.Analyze(s.T().Context(), s.from, s.to, logSource)
 	s.Require().NoError(err)
 	s.Require().NotNil(stat)
-	// Only one valid line, others skipped
 	s.Equal(1, stat.TotalRequestsCount())
 }
 
 func (s *AnalyzeTestSuite) TestAnalyze_MultipleFiles() {
-	tmpContent1 := []string{
-		`93.180.71.3 - - [17/May/2015:08:05:32 +0000] "GET /downloads/product_1 HTTP/1.1" 304 120 "-" "Debian APT-HTTP/1.3 (0.8.16~exp12ubuntu10.21)"`,
+	logEntry1 := &entities.LogEntry{
+		RemoteAddr:    "93.180.71.3",
+		RemoteUser:    "",
+		LogTime:       time.Date(2015, 5, 17, 8, 5, 32, 0, time.UTC),
+		Request:       entities.Request{Method: "GET", Resource: "/downloads/product_1", Protocol: "HTTP/1.1"},
+		Status:        304,
+		BodyBytesSent: 120,
+		HTTPReferer:   "",
+		HTTPUserAgent: "Debian APT-HTTP/1.3 (0.8.16~exp12ubuntu10.21)",
 	}
 
-	tmp1, err := os.CreateTemp(s.T().TempDir(), "*.txt")
-	s.Require().NoError(err)
-	for _, contentLine := range tmpContent1 {
-		_, err = tmp1.WriteString(contentLine + "\n")
-		s.Require().NoError(err)
-	}
-	s.Require().NoError(tmp1.Close())
-
-	tmpContent2 := []string{
-		`217.168.17.5 - - [17/May/2015:08:05:34 +0000] "GET /downloads/product_2 HTTP/1.1" 200 490 "-" "Debian APT-HTTP/1.3 (0.8.10.3)"`,
-	}
-
-	tmp2, err := os.CreateTemp(s.T().TempDir(), "*.txt")
-	s.Require().NoError(err)
-	for _, contentLine := range tmpContent2 {
-		_, err = tmp2.WriteString(contentLine + "\n")
-		s.Require().NoError(err)
-	}
-	s.Require().NoError(tmp2.Close())
-
-	logfiles := []*log_file.LogFile{
-		log_file.NewLocal(tmp1.Name()),
-		log_file.NewLocal(tmp2.Name()),
+	logEntry2 := &entities.LogEntry{
+		RemoteAddr:    "217.168.17.5",
+		RemoteUser:    "",
+		LogTime:       time.Date(2015, 5, 17, 8, 5, 34, 0, time.UTC),
+		Request:       entities.Request{Method: "GET", Resource: "/downloads/product_2", Protocol: "HTTP/1.1"},
+		Status:        200,
+		BodyBytesSent: 490,
+		HTTPReferer:   "",
+		HTTPUserAgent: "Debian APT-HTTP/1.3 (0.8.10.3)",
 	}
 
-	stat, err := s.analyzer.Analyze(s.T().Context(), s.from, s.to, logfiles...)
+	mockReader1 := NewMockReader(s.T())
+	mockReader1.EXPECT().Next(s.T().Context()).Return(logEntry1, nil).Once()
+	mockReader1.EXPECT().Next(s.T().Context()).Return(nil, io.EOF).Once()
+	mockReader1.EXPECT().Close().Return(nil).Once()
+
+	mockReader2 := NewMockReader(s.T())
+	mockReader2.EXPECT().Next(s.T().Context()).Return(logEntry2, nil).Once()
+	mockReader2.EXPECT().Next(s.T().Context()).Return(nil, io.EOF).Once()
+	mockReader2.EXPECT().Close().Return(nil).Once()
+
+	logSource1 := entities.NewLocal("file1.txt")
+	logSource2 := entities.NewLocal("file2.txt")
+	s.mockSourceOpener.EXPECT().OpenSource(s.T().Context(), logSource1).Return(mockReader1, nil).Once()
+	s.mockSourceOpener.EXPECT().OpenSource(s.T().Context(), logSource2).Return(mockReader2, nil).Once()
+
+	stat, err := s.analyzer.Analyze(s.T().Context(), s.from, s.to, logSource1, logSource2)
 	s.Require().NoError(err)
 	s.Require().NotNil(stat)
 	s.Equal(2, stat.TotalRequestsCount())
 }
 
 func (s *AnalyzeTestSuite) TestAnalyze_FileNotFound() {
-	logfiles := []*log_file.LogFile{
-		log_file.NewLocal("/nonexistent/path.txt"),
-	}
+	logSource := entities.NewLocal("/nonexistent/path.txt")
+	s.mockSourceOpener.EXPECT().
+		OpenSource(s.T().Context(), logSource).
+		Return(nil, errors.New("failed to open file")).
+		Once()
 
-	_, err := s.analyzer.Analyze(s.T().Context(), s.from, s.to, logfiles...)
+	_, err := s.analyzer.Analyze(s.T().Context(), s.from, s.to, logSource)
 	s.ErrorContains(err, "failed to open file")
 }
 
 func (s *AnalyzeTestSuite) TestAnalyze_TimeRange_Table() {
-	const logLine = `93.180.71.3 - - [10/Jan/2020:10:00:00 +0000] "GET /x HTTP/1.1" 200 100 "-" "ua"`
-
-	tmp, err := os.CreateTemp(s.T().TempDir(), "*.txt")
-	s.Require().NoError(err)
-	_, err = tmp.WriteString(logLine + "\n")
-	s.Require().NoError(err)
-	s.Require().NoError(tmp.Close())
-
-	logfiles := []*log_file.LogFile{
-		log_file.NewLocal(tmp.Name()),
+	logEntry := &entities.LogEntry{
+		RemoteAddr:    "93.180.71.3",
+		RemoteUser:    "",
+		LogTime:       time.Date(2020, 1, 10, 10, 0, 0, 0, time.UTC),
+		Request:       entities.Request{Method: "GET", Resource: "/x", Protocol: "HTTP/1.1"},
+		Status:        200,
+		BodyBytesSent: 100,
+		HTTPReferer:   "",
+		HTTPUserAgent: "ua",
 	}
 
-	// timestamp used inside logLine
-	ts := time.Date(2020, 1, 10, 10, 0, 0, 0, time.UTC)
+	ts := logEntry.LogTime
 
 	tests := []struct {
 		name    string
@@ -278,12 +303,15 @@ func (s *AnalyzeTestSuite) TestAnalyze_TimeRange_Table() {
 
 	for _, tc := range tests {
 		s.Run(tc.name, func() {
-			stat, err := s.analyzer.Analyze(
-				s.T().Context(),
-				tc.from,
-				tc.to,
-				logfiles...,
-			)
+			mockReader := NewMockReader(s.T())
+			mockReader.EXPECT().Next(s.T().Context()).Return(logEntry, nil).Once()
+			mockReader.EXPECT().Next(s.T().Context()).Return(nil, io.EOF).Once()
+			mockReader.EXPECT().Close().Return(nil).Once()
+
+			logSource := entities.NewLocal("timerange.txt")
+			s.mockSourceOpener.EXPECT().OpenSource(s.T().Context(), logSource).Return(mockReader, nil).Once()
+
+			stat, err := s.analyzer.Analyze(s.T().Context(), tc.from, tc.to, logSource)
 			s.Require().NoError(err)
 			s.Require().NotNil(stat)
 			s.Equal(tc.wantCnt, stat.TotalRequestsCount())

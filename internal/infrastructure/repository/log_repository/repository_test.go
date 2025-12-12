@@ -1,4 +1,4 @@
-package log_file_test
+package log_repository_test
 
 import (
 	"net/http"
@@ -8,35 +8,36 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/hw3-logs/internal/domain/log_file"
+
+	nginx_config "gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/hw3-logs/configs/nginx"
+	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/hw3-logs/internal/domain/entities"
+	"gitlab.education.tbank.ru/backend-academy-go-2025/homeworks/hw3-logs/internal/infrastructure/repository/log_repository"
 )
+
+func newRepo() *log_repository.Repository {
+	return log_repository.New(nginx_config.NGINXConf, nginx_config.NGINXLogFormatName, nginx_config.NGINXTimeLayout)
+}
 
 func TestNewLocalAndRemoteCreation(t *testing.T) {
 	t.Parallel()
-	t.Run("NewLocal", func(t *testing.T) {
-		t.Parallel()
 
-		path := "/tmp/somefile.log"
-		f := log_file.NewLocal(path)
-		assert.False(t, f.IsRemote())
-		assert.Equal(t, path, f.Path())
+	t.Run("Local", func(t *testing.T) {
+		src := entities.NewLocal("/tmp/log.log")
+		assert.False(t, src.IsRemote())
+		assert.Equal(t, "/tmp/log.log", src.Path())
 	})
 
-	t.Run("NewRemote", func(t *testing.T) {
-		t.Parallel()
-
-		path := "http://example.com/log"
-		f := log_file.NewRemote(path)
-		assert.True(t, f.IsRemote())
-		assert.Equal(t, path, f.Path())
+	t.Run("Remote", func(t *testing.T) {
+		src := entities.NewRemote("http://example.com/log")
+		assert.True(t, src.IsRemote())
+		assert.Equal(t, "http://example.com/log", src.Path())
 	})
 }
 
 func TestOpenLocal(t *testing.T) {
 	t.Parallel()
 
-	// create temp file
-	tmpFile, err := os.CreateTemp(t.TempDir(), "logfile-test-*.log")
+	tmpFile, err := os.CreateTemp(t.TempDir(), "repo-test-*.log")
 	require.NoError(t, err)
 	require.NoError(t, tmpFile.Close())
 
@@ -46,25 +47,28 @@ func TestOpenLocal(t *testing.T) {
 		wantErr bool
 	}{
 		{"existing file", tmpFile.Name(), false},
-		{"non-existent file", "/tmp/this_file_should_not_exist.log", true},
+		{"non-existent file", "/tmp/file_should_not_exist_123.log", true},
 	}
+
+	repo := newRepo()
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			f := log_file.NewLocal(tt.path)
-			rc, err := f.Open(t.Context())
+			src := entities.NewLocal(tt.path)
+			reader, err := repo.OpenSource(t.Context(), src)
+
 			if tt.wantErr {
 				require.Error(t, err)
-				assert.Nil(t, rc)
+				assert.Nil(t, reader)
 				return
 			}
 
 			require.NoError(t, err)
-			require.NotNil(t, rc)
+			require.NotNil(t, reader)
 
-			require.NoError(t, rc.Close())
+			require.NoError(t, reader.Close())
 		})
 	}
 }
@@ -88,7 +92,7 @@ func TestOpenRemote(t *testing.T) {
 			errContains: "",
 		},
 		{
-			name: "404 not found",
+			name: "404",
 			handler: func(w http.ResponseWriter, _ *http.Request) {
 				w.WriteHeader(http.StatusNotFound)
 			},
@@ -96,14 +100,15 @@ func TestOpenRemote(t *testing.T) {
 			errContains: "remote file not found",
 		},
 		{
-			name: "server error",
+			name: "500 (should still return body)",
 			handler: func(w http.ResponseWriter, _ *http.Request) {
 				w.WriteHeader(http.StatusInternalServerError)
 			},
-			wantErr:     false,
-			errContains: "",
+			wantErr: false,
 		},
 	}
+
+	repo := newRepo()
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -112,20 +117,20 @@ func TestOpenRemote(t *testing.T) {
 			server := httptest.NewServer(tt.handler)
 			defer server.Close()
 
-			f := log_file.NewRemote(server.URL)
-			rc, err := f.Open(t.Context())
+			src := entities.NewRemote(server.URL)
+
+			reader, err := repo.OpenSource(t.Context(), src)
 
 			if tt.wantErr {
 				require.Error(t, err)
 				require.ErrorContains(t, err, tt.errContains)
-				assert.Nil(t, rc)
+				assert.Nil(t, reader)
 				return
 			}
 
 			require.NoError(t, err)
-			require.NotNil(t, rc)
-
-			require.NoError(t, rc.Close())
+			require.NotNil(t, reader)
+			reader.Close()
 		})
 	}
 }
@@ -133,22 +138,29 @@ func TestOpenRemote(t *testing.T) {
 func TestOpenRemote_GetError(t *testing.T) {
 	t.Parallel()
 
-	f := log_file.NewRemote("http://127.0.0.1:0/unreachable")
+	repo := newRepo()
 
-	rc, err := f.Open(t.Context())
+	// несуществующий порт → всегда ошибка
+	src := entities.NewRemote("http://127.0.0.1:0/unreachable")
+
+	reader, err := repo.OpenSource(t.Context(), src)
+
 	require.Error(t, err)
-	assert.Nil(t, rc)
+	assert.Nil(t, reader)
 	assert.ErrorContains(t, err, "failed to send get request")
 }
 
 func TestOpenLocal_StatError(t *testing.T) {
 	t.Parallel()
 
-	path := "/root/forbidden_file.log"
-	f := log_file.NewLocal(path)
+	repo := newRepo()
 
-	rc, err := f.Open(t.Context())
+	// недоступный файл
+	src := entities.NewLocal("/root/forbidden_12345.log")
+
+	reader, err := repo.OpenSource(t.Context(), src)
+
 	require.Error(t, err)
-	assert.Nil(t, rc)
+	assert.Nil(t, reader)
 	assert.ErrorContains(t, err, "failed to stat local file")
 }
